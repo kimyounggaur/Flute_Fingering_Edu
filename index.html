@@ -108,6 +108,9 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 #finger-r4.reach-cis .pose-cis{display:inline}
 #finger-r4.reach-c .pose-c{display:inline}
 #finger-r4:not(.reach-cis):not(.reach-c) .pose-eb{display:inline}
+.trill-pose{display:none}
+#finger-r2.reach-tr1 .trill-pose,#finger-r3.reach-tr2 .trill-pose{display:inline}
+#finger-r2.reach-tr1 .home-pose,#finger-r3.reach-tr2 .home-pose{display:none}
 /* @CSS-STEP4-END */
 /* ===== CSS: ANIMATION & SOUND (STEP 5) ===== */
 #note-info .ni-main{animation:ni-pop .25s ease-out}
@@ -899,16 +902,34 @@ body[data-mode="quiz2"] #note-info .summary-actions{display:none}
           <circle class="side-ring" cx="900" cy="330" r="23" fill="none" stroke="#f39c12" stroke-width="3.5" color="#f39c12"/>
         </g>
         <g id="finger-r2" class="finger finger-right">
-          <rect x="967" y="317" width="26" height="162" rx="13" fill="#f5d0b0" stroke="#d9a97f" stroke-width="1.5"/>
-          <line x1="970" y1="402" x2="990" y2="402" stroke="#d9a97f" stroke-width="1.2"/>
-          <ellipse cx="980" cy="334" rx="8" ry="10" fill="#fde8d7" opacity=".9"/>
-          <circle class="finger-ring" cx="980" cy="330" r="17" fill="none" stroke="#2ecc71" stroke-width="3" color="#2ecc71"/>
+          <g class="home-pose">
+            <rect x="967" y="317" width="26" height="162" rx="13" fill="#f5d0b0" stroke="#d9a97f" stroke-width="1.5"/>
+            <line x1="970" y1="402" x2="990" y2="402" stroke="#d9a97f" stroke-width="1.2"/>
+            <ellipse cx="980" cy="334" rx="8" ry="10" fill="#fde8d7" opacity=".9"/>
+            <circle class="finger-ring" cx="980" cy="330" r="17" fill="none" stroke="#2ecc71" stroke-width="3" color="#2ecc71"/>
+          </g>
+          <g class="trill-pose"><!-- 중지 → D 트릴키 -->
+            <line x1="978" y1="470" x2="940" y2="256" stroke="#d9a97f" stroke-width="26" stroke-linecap="round"/>
+            <line x1="978" y1="470" x2="940" y2="256" stroke="#f5d0b0" stroke-width="23" stroke-linecap="round"/>
+            <line x1="955" y1="394" x2="974" y2="398" stroke="#d9a97f" stroke-width="1.2"/>
+            <ellipse cx="941" cy="262" rx="8" ry="10" transform="rotate(-10 941 262)" fill="#fde8d7" opacity=".9"/>
+            <circle class="finger-ring" cx="940" cy="250" r="17" fill="none" stroke="#f39c12" stroke-width="3" color="#f39c12"/>
+          </g>
         </g>
         <g id="finger-r3" class="finger finger-right">
-          <rect x="1047" y="317" width="26" height="150" rx="13" fill="#f5d0b0" stroke="#d9a97f" stroke-width="1.5"/>
-          <line x1="1050" y1="398" x2="1070" y2="398" stroke="#d9a97f" stroke-width="1.2"/>
-          <ellipse cx="1060" cy="334" rx="8" ry="10" fill="#fde8d7" opacity=".9"/>
-          <circle class="finger-ring" cx="1060" cy="330" r="17" fill="none" stroke="#2ecc71" stroke-width="3" color="#2ecc71"/>
+          <g class="home-pose">
+            <rect x="1047" y="317" width="26" height="150" rx="13" fill="#f5d0b0" stroke="#d9a97f" stroke-width="1.5"/>
+            <line x1="1050" y1="398" x2="1070" y2="398" stroke="#d9a97f" stroke-width="1.2"/>
+            <ellipse cx="1060" cy="334" rx="8" ry="10" fill="#fde8d7" opacity=".9"/>
+            <circle class="finger-ring" cx="1060" cy="330" r="17" fill="none" stroke="#2ecc71" stroke-width="3" color="#2ecc71"/>
+          </g>
+          <g class="trill-pose"><!-- 약지 → D♯ 트릴키 -->
+            <line x1="1058" y1="470" x2="1020" y2="256" stroke="#d9a97f" stroke-width="26" stroke-linecap="round"/>
+            <line x1="1058" y1="470" x2="1020" y2="256" stroke="#f5d0b0" stroke-width="23" stroke-linecap="round"/>
+            <line x1="1035" y1="394" x2="1054" y2="398" stroke="#d9a97f" stroke-width="1.2"/>
+            <ellipse cx="1021" cy="262" rx="8" ry="10" transform="rotate(-10 1021 262)" fill="#fde8d7" opacity=".9"/>
+            <circle class="finger-ring" cx="1020" cy="250" r="17" fill="none" stroke="#f39c12" stroke-width="3" color="#f39c12"/>
+          </g>
         </g>
         <!-- 오른손 새끼: E♭/C♯롤러/C롤러 3자세 (포즈 교체 방식, 뿌리는 손바닥 아래에 숨음) -->
         <g id="finger-r4" class="finger finger-right">
@@ -935,11 +956,11 @@ body[data-mode="quiz2"] #note-info .summary-actions{display:none}
               fill="#f5d0b0" stroke="#d9a97f" stroke-width="2"/>
       </g>
 
-      <!-- 트릴/사이드 겸직 안내 (R1 검지 옆면) -->
+      <!-- 사이드 B♭ 겸직 안내 (R1 검지 옆면) -->
       <g id="side-hint-note">
-        <path d="M 908 302 L 932 266" stroke="#f39c12" stroke-width="3" fill="none"/>
-        <polygon points="936,258 924,264 934,272" fill="#f39c12"/>
-        <text x="952" y="220" font-size="15" fill="#d97706" font-weight="700">검지 옆면으로 눌러요</text>
+        <path d="M 892 304 L 868 271" stroke="#f39c12" stroke-width="3" fill="none"/>
+        <polygon points="862,263 873,269 864,276" fill="#f39c12"/>
+        <text x="868" y="216" font-size="15" fill="#d97706" font-weight="700">검지 옆면으로 눌러요</text>
       </g>
 
       <g id="debug-layer"></g>
@@ -1099,8 +1120,8 @@ const NOTES = [
 {id:"G6",  name:"G6",        ko:"솔",        midi:91, oct:3, keys:["L1","L2","L3","eb"], alt:[], tip:"G5에서 엄지만 떼요."},
 {id:"Gs6", name:"G♯6/A♭6",   ko:"솔♯/라♭",   midi:92, oct:3, keys:["L2","L3","gis","eb"], alt:[], tip:"엄지도 L1도 뗀 상태 + G♯ 레버."},
 {id:"A6",  name:"A6",        ko:"라",        midi:93, oct:3, keys:["thumbB","L2","R1","eb"], alt:[], tip:"엄지+왼손 중지+오른손 검지."},
-{id:"As6", name:"A♯6/B♭6",   ko:"라♯/시♭",   midi:94, oct:3, keys:["thumbB","R1","tr1"], alt:[], tip:"첫 번째 트릴키(D트릴) 사용! E♭키는 누르지 않아요."},
-{id:"B6",  name:"B6",        ko:"시",        midi:95, oct:3, keys:["thumbB","L1","L3","tr2"], alt:[], tip:"두 번째 트릴키(D♯트릴) 사용. 오른손 본열은 전부 열어요."},
+{id:"As6", name:"A♯6/B♭6",   ko:"라♯/시♭",   midi:94, oct:3, keys:["thumbB","R1","tr1"], alt:[], tip:"오른손 검지로 F 키, 중지로 첫째 트릴키(D 트릴). E♭ 키는 누르지 않아요."},
+{id:"B6",  name:"B6",        ko:"시",        midi:95, oct:3, keys:["thumbB","L1","L3","tr2"], alt:[], tip:"오른손 약지로 둘째 트릴키(D♯ 트릴). 오른손 본열은 모두 열어요."},
 {id:"C7",  name:"C7",        ko:"도",        midi:96, oct:3, keys:["L1","L2","L3","gis","R1"], alt:[], tip:"엄지를 떼고 G♯ 레버 + 오른손 검지. (B풋 악기는 기즈모 키 추가 — 이 앱은 C풋 기준)"}
 ];
 
@@ -1242,14 +1263,15 @@ function validateKeyMap(){
   return bad.length === 0;
 }
 
-// 키 → 누르는 손가락 (side/트릴 키는 별도: 검지 '옆면' 힌트만)
+// 키 → 누르는 손가락 (사이드 B♭ 레버는 별도: 검지 '옆면' 힌트만)
 const FINGER_MAP = {
   L1:"finger-l1", L2:"finger-l2", L3:"finger-l3", gis:"finger-l4",
   R1:"finger-r1", R2:"finger-r2", R3:"finger-r3",
+  tr1:"finger-r2", tr2:"finger-r3",   // D 트릴은 중지, D♯ 트릴은 약지 (reach-tr1 · reach-tr2 자세)
   eb:"finger-r4", lowCis:"finger-r4", lowC:"finger-r4",
   thumbB:"finger-l-thumb", thumbBb:"finger-l-thumb"
 };
-const SIDE_HINT_KEYS = ["bbSide","tr1","tr2"];
+const SIDE_HINT_KEYS = ["bbSide"];
 const FINGER_ORDER = ["finger-l-thumb","finger-l1","finger-l2","finger-l3","finger-l4",
                       "finger-r1","finger-r2","finger-r3","finger-r4"];
 
@@ -1269,7 +1291,7 @@ const ARIA_FINGER = {
   L1:"왼손 검지", L2:"왼손 중지", L3:"왼손 약지", gis:"왼손 새끼(G♯ 레버)",
   R1:"오른손 검지", R2:"오른손 중지", R3:"오른손 약지",
   eb:"오른손 새끼(E♭ 키)", lowCis:"오른손 새끼(C♯ 롤러)", lowC:"오른손 새끼(C 롤러)",
-  bbSide:"오른손 검지 옆면(사이드 B♭)", tr1:"오른손 검지 옆면(D 트릴키)", tr2:"오른손 검지 옆면(D♯ 트릴키)"
+  bbSide:"오른손 검지 옆면(사이드 B♭)", tr1:"오른손 중지(D 트릴키)", tr2:"오른손 약지(D♯ 트릴키)"
 };
 
 window.appState = {
@@ -1411,17 +1433,19 @@ function applyFingering(noteId, altIndex = -1, opts = {}){
     }
   });
 
-  // 3) R1 옆면 겸직(트릴/사이드) 힌트 — pressed와 분리
+  // 3) R1 옆면 겸직(사이드 B♭) 힌트 — pressed와 분리
   const sideActive = keys.some(k => SIDE_HINT_KEYS.includes(k));
   const r1 = document.getElementById("finger-r1");
   r1.classList.toggle("side-hint", sideActive);
   document.getElementById("side-hint-note").classList.toggle("show", sideActive);
 
-  // 4) 오른손 새끼 포즈(E♭/C♯롤러/C롤러) · 왼손 엄지 B♭ 레버 이동
+  // 4) 오른손 새끼 포즈(E♭/C♯롤러/C롤러) · 트릴 키로 뻗는 중지·약지 · 왼손 엄지 B♭ 레버 이동
   const r4 = document.getElementById("finger-r4");
   r4.classList.remove("reach-cis","reach-c");
   if (keys.includes("lowCis")) r4.classList.add("reach-cis");
   else if (keys.includes("lowC")) r4.classList.add("reach-c");
+  document.getElementById("finger-r2").classList.toggle("reach-tr1", keys.includes("tr1"));
+  document.getElementById("finger-r3").classList.toggle("reach-tr2", keys.includes("tr2"));
   document.getElementById("finger-l-thumb").classList.toggle("reach-bb", keys.includes("thumbBb"));
 
   // 5) 상태 저장 (퀴즈 silent 출제는 학습 상태를 건드리지 않음)
@@ -2053,6 +2077,8 @@ function resetKeyStates(){
   document.getElementById("finger-r1").classList.remove("side-hint");
   document.getElementById("side-hint-note").classList.remove("show");
   document.getElementById("finger-r4").classList.remove("reach-cis","reach-c");
+  document.getElementById("finger-r2").classList.remove("reach-tr1");
+  document.getElementById("finger-r3").classList.remove("reach-tr2");
   document.getElementById("finger-l-thumb").classList.remove("reach-bb");
 }
 function clearQuizTimer(){
