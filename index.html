@@ -249,9 +249,58 @@ footer a{color:inherit}
   .opt-row[aria-checked="true"] .opt-switch{background:Highlight}
   .opt-row[aria-checked="true"] .opt-switch::after{background:HighlightText;transform:translateX(14px)}
 }
+/* ===== 3D 학습 모드 · 소리 · PDF 인쇄 ===== */
+[hidden]{display:none!important}
+.top-actions{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+.top-actions .icon-button{min-width:44px;min-height:44px;gap:5px;font-size:.8rem;font-weight:750}
+.top-actions .icon-button .icon{width:20px;height:20px}
+.print-menu{position:relative}
+.print-menu>summary{list-style:none;cursor:pointer}
+.print-menu>summary::-webkit-details-marker{display:none}
+.print-menu-panel{position:absolute;right:0;top:calc(100% + 5px);z-index:50;width:190px;padding:7px;
+  display:grid;gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 8px 26px #20283a22}
+.print-menu-panel button{justify-content:flex-start;text-align:left;font-size:.85rem}
+.print-menu-panel button:disabled{opacity:.5;cursor:not-allowed}
+#mode-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;grid-area:modes}
+.mode-button{min-height:44px;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  color:var(--muted);font-size:.84rem;font-weight:750;cursor:pointer;padding:5px 3px;white-space:nowrap}
+.mode-button[aria-pressed="true"]{color:var(--ink);background:#f8f1e5;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.mode-button:disabled{opacity:.45;cursor:not-allowed}
+#quiz-panel{grid-area:quiz}
+#app-notice{position:fixed;left:50%;bottom:calc(16px + var(--safe-bottom));transform:translateX(-50%);z-index:80;
+  max-width:calc(100% - 30px);padding:10px 15px;background:var(--ink);color:white;border-radius:8px;text-align:center;font-size:.88rem;box-shadow:0 4px 20px #20283a35}
+.tempo-row{display:flex;align-items:center;justify-content:space-between;padding:7px 6px;gap:8px;font-size:.84rem;font-weight:700}
+.tempo-row select{max-width:125px;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);padding:4px;font-size:.8rem}
+body[data-mode="quiz2"] #stage3d canvas{cursor:crosshair}
+body:not([data-mode="learn"]) #viewer{position:static;top:auto;margin:0;padding:0}
+body[data-mode="speed"] #selector3d .piano{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+body[data-mode="speed"] .note-btn{padding:4px;gap:2px;min-height:48px;align-items:center;justify-content:center;flex-direction:column}
+@media(max-width:560px){
+  .top-actions .header-action-text{display:none}
+  #note-info{grid-template-columns:minmax(0,1fr)}
+  #note-info .summary-actions{justify-content:space-between;gap:3px}
+  #note-info .summary-actions .icon-button{flex:1}
+  .mode-button{font-size:.77rem}
+}
+@media(max-width:1023px){
+  body[data-mode="speed"] #mode-nav{order:0}
+  body[data-mode="speed"] #quiz-panel{order:1}
+  body[data-mode="speed"] #side-panel{order:2}
+  body[data-mode="speed"] #viewer{order:3}
+}
+@media(min-width:1024px){
+  main#app-main{grid-template-rows:auto auto auto 1fr;grid-template-areas:"modes modes" "summary summary" "viewer panel" "fingers panel"}
+  body[data-mode="quiz1"] main#app-main,body[data-mode="quiz2"] main#app-main{
+    grid-template-columns:minmax(0,1fr) minmax(320px,420px);grid-template-rows:auto 1fr;grid-template-areas:"modes modes" "viewer quiz"
+  }
+  body[data-mode="speed"] main#app-main{
+    grid-template-columns:minmax(0,1fr) minmax(280px,360px);grid-template-rows:auto auto 1fr;grid-template-areas:"modes modes" "quiz panel" "viewer panel"
+  }
+  body[data-mode="speed"] #stage3d{height:clamp(220px,38vh,350px)}
+}
 </style>
 </head>
-<body>
+<body data-mode="learn">
 
 <svg class="icon-sprite" aria-hidden="true" focusable="false">
   <symbol id="icon-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
@@ -259,6 +308,9 @@ footer a{color:inherit}
   <symbol id="icon-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="icon-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
   <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="icon-speaker" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></symbol>
+  <symbol id="icon-volume-x" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM16 9l6 6m0-6-6 6"/></symbol>
+  <symbol id="icon-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></symbol>
 </svg>
 
 <div id="app-shell">
@@ -267,9 +319,27 @@ footer a{color:inherit}
     <span class="app-brand-mark" aria-hidden="true">●</span>
     <h1><span class="app-brand-text">플루트 운지</span><span class="badge-3d">3D</span></h1>
   </div>
+  <div class="top-actions">
+    <button type="button" id="sound-toggle" class="icon-button" aria-pressed="false" aria-label="소리 켜기" title="소리 켜기">
+      <svg class="icon" aria-hidden="true"><use href="#icon-volume-x"></use></svg><span class="header-action-text">소리</span>
+    </button>
+    <details class="print-menu" id="print-menu">
+      <summary class="icon-button" aria-label="운지표 인쇄" title="운지표 인쇄"><svg class="icon" aria-hidden="true"><use href="#icon-printer"></use></svg><span class="header-action-text">인쇄</span></summary>
+      <div class="print-menu-panel">
+        <button type="button" id="print-btn" class="secondary-button" disabled>전체 37음 인쇄</button>
+        <button type="button" id="print-current-btn" class="secondary-button" disabled>현재 운지 인쇄</button>
+      </div>
+    </details>
+  </div>
 </header>
 
 <main id="app-main">
+  <nav id="mode-nav" aria-label="학습 모드">
+    <button type="button" class="mode-button" data-mode-target="learn" aria-pressed="true">배우기</button>
+    <button type="button" class="mode-button" data-mode-target="quiz1" aria-pressed="false" disabled>운지 퀴즈</button>
+    <button type="button" class="mode-button" data-mode-target="quiz2" aria-pressed="false" disabled>직접 운지</button>
+    <button type="button" class="mode-button" data-mode-target="speed" aria-pressed="false" disabled>스피드</button>
+  </nav>
   <section id="note-info" aria-label="선택한 음"></section>
 
   <section id="viewer" aria-label="3D 플루트">
@@ -295,6 +365,7 @@ footer a{color:inherit}
     </div>
   </section>
 
+  <section id="quiz-panel" aria-label="운지 연습 문제" hidden></section>
   <section id="finger-summary" aria-label="누르는 손가락"></section>
 
   <div id="side-panel">
@@ -315,6 +386,9 @@ footer a{color:inherit}
         <button class="opt-row" role="switch" aria-checked="false" data-opt="simple" aria-labelledby="opt-simple-l" aria-describedby="opt-simple-d">
           <span class="opt-text"><span class="opt-label" id="opt-simple-l">단순한 손</span><span class="opt-desc" id="opt-simple-d">사람 손 대신 가벼운 마네킹 손을 써요. 화면이 끊기면 켜세요</span></span><span class="opt-switch" aria-hidden="true"></span></button>
       </div>
+      <label class="tempo-row" for="autoplay-bpm">자동 재생 속도
+        <select id="autoplay-bpm"><option value="80">느리게 · 80</option><option value="100" selected>보통 · 100</option><option value="132">빠르게 · 132</option></select>
+      </label>
       <p class="kbd-note">키보드: <span>숫자 1~7 도~시</span> · <span>Shift+1~7 높은 도~시</span> · <span>Alt+1~5 반음(도♯~라♯)</span> · <span>Alt+6~0 높은 반음</span> · <span>←/→ 반음</span> · <span>↑/↓ 옥타브</span></p>
     </details>
   </div>
@@ -324,6 +398,7 @@ footer a{color:inherit}
 </div>
 
 <div id="aria-status" class="sr-only" aria-live="polite"></div>
+<div id="app-notice" role="status" aria-live="polite" hidden></div>
 <noscript><p style="padding:16px;text-align:center">3D 운지표를 사용하려면 JavaScript를 활성화해 주세요.</p></noscript>
 
 <script>
@@ -353,6 +428,9 @@ setTimeout(function (){
 <script nomodule>window.__flute3d.failed = true; window.flute3dFail("이 브라우저는 3D 보기를 지원하지 않아요. 최신 WebGL 2 지원 브라우저에서 열어 주세요.");</script>
 
 <script type="module" onerror="window.__flute3d.failed = true; window.flute3dFail('3D 화면을 불러오지 못했어요. 네트워크와 WebGL 2 지원 여부를 확인한 뒤 다시 시도해 주세요.')">
+import {createAudio3d} from "./audio3d.mjs";
+import {createQuiz3d} from "./quiz3d.mjs";
+import {createPrint3d} from "./print3d.mjs";
 /* =====================================================================
    1. 운지 데이터 — 단일 원본입니다.
       바꿀 때는 `node qa/check-3d-data.mjs`로 확인하세요.
@@ -441,7 +519,9 @@ const state = {
 };
 let speed = 1;
 let viewer = null;
-const autoplay = { playing:false, timer:null, queue:[], idx:0 };
+const autoplay = { playing:false, timer:null, queue:[], idx:0, nextAt:0, token:0 };
+let quiz3d = null, printer3d = null;
+let learningMode = "learn", printBusy = false, quizKeys = [];
 
 /* 바뀐 키가 몰린 영역 */
 function deriveRegion(changed){
@@ -596,7 +676,7 @@ function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometr
   const TOUCH_R = R + 0.62;
   const keys = {};
   function buildKey(id, def){
-    const g = new THREE.Group(); g.name = "key_" + id;
+    const g = new THREE.Group(); g.name = "key_" + id; g.userData.keyId = id;
     const mat = MAT.silverKey();
     const normal = ringNormal(def.phi);
     let pivot, touch;
@@ -1036,8 +1116,70 @@ function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometr
   });
   resize();
 
+  // 실제 3D 키를 누르는 연습: 드래그·핀치 회전은 키 클릭으로 처리하지 않는다.
+  const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+  let keyClickHandler = null, keyPointer = null;
+  canvas.addEventListener("pointerdown", event => {
+    if (!keyClickHandler || event.button !== 0 || !event.isPrimary){ keyPointer = null; return; }
+    keyPointer = {id:event.pointerId, x:event.clientX, y:event.clientY};
+  });
+  canvas.addEventListener("pointermove", event => {
+    if (keyPointer?.id === event.pointerId && Math.hypot(event.clientX-keyPointer.x,event.clientY-keyPointer.y)>7) keyPointer = null;
+  });
+  canvas.addEventListener("pointercancel", () => { keyPointer = null; });
+  canvas.addEventListener("pointerup", event => {
+    const start = keyPointer; keyPointer = null;
+    if (!keyClickHandler || !start || start.id !== event.pointerId || Math.hypot(event.clientX-start.x,event.clientY-start.y)>7) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    pointer.set((event.clientX-rect.left)/rect.width*2-1, -(event.clientY-rect.top)/rect.height*2+1);
+    scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+    raycaster.setFromCamera(pointer, camera);
+    const first = raycaster.intersectObject(flute, true)[0];
+    for (let node=first?.object; node; node=node.parent){
+      if (node.userData.keyId){ keyClickHandler(node.userData.keyId); break; }
+      if (node===flute) break;
+    }
+  });
+
+  // 인쇄 전용 실제 3D 스틸: 화면의 손·시점·선택 운지는 캡처 완료 후 복원한다.
+  let captureState = null;
+  function beginPrintCapture(){
+    if (captureState) return;
+    finishTweens();
+    captureState = {keys:[...shownKeys], handStyle, handsOn, view, region:framedRegion,
+      eye:camera.position.clone(), target:controls.target.clone(), size:renderer.getSize(new THREE.Vector2()),
+      aspect:camera.aspect, ratio:renderer.getPixelRatio(), color:renderer.getClearColor(new THREE.Color()).clone(),
+      alpha:renderer.getClearAlpha(), shadow:renderer.shadowMap.enabled};
+    handStyle = "none"; handsOn = false; syncHands(); view = "player";
+    renderer.shadowMap.enabled = false;
+    renderer.setClearColor(0xffffff,1);
+    renderer.setPixelRatio(1); renderer.setSize(720,260,false); camera.aspect=720/260; camera.updateProjectionMatrix();
+    frameRegion("hands",true);
+  }
+  function capturePrintKeys(ks){
+    if (!captureState) return null;
+    show(ks); finishTweens();
+    renderer.render(scene,camera);
+    return canvas.toDataURL("image/jpeg",.84);
+  }
+  function endPrintCapture(){
+    if (!captureState) return;
+    const saved=captureState; captureState=null;
+    // 키 위치를 먼저 맞추고 손 모델을 원래 상태로 돌린다.
+    show(saved.keys); finishTweens();
+    handsOn=saved.handsOn; setHandStyle(saved.handStyle); syncHands();
+    view=saved.view; framedRegion=saved.region;
+    renderer.setClearColor(saved.color,saved.alpha); renderer.shadowMap.enabled=saved.shadow;
+    renderer.setPixelRatio(saved.ratio); renderer.setSize(saved.size.x,saved.size.y,false);
+    camera.aspect=saved.aspect; camera.updateProjectionMatrix(); camera.position.copy(saved.eye); controls.target.copy(saved.target);
+    controls.update(); followCamera(); renderer.render(scene,camera); requestRender();
+  }
+
   return {
     show,
+    onKeyClick(fn){ keyClickHandler=fn; keyPointer=null; },
+    beginPrintCapture, capturePrintKeys, endPrintCapture,
     frame: frameRegion,
     get framedRegion(){ return framedRegion; },
     setView(next){ view = next; },
@@ -1065,6 +1207,20 @@ function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometr
    ===================================================================== */
 const $ = id => document.getElementById(id);
 const icon = id => `<svg class="icon" aria-hidden="true"><use href="#icon-${id}"></use></svg>`;
+let noticeTimer = null;
+function showToast(message){
+  const notice=$("app-notice"); notice.textContent=message; notice.hidden=false;
+  clearTimeout(noticeTimer); noticeTimer=setTimeout(()=>{notice.hidden=true},4000);
+}
+function syncSoundButton(enabled=audio.enabled){
+  const b=$("sound-toggle"); b.setAttribute("aria-pressed",String(enabled)); b.setAttribute("aria-label",enabled?"소리 끄기":"소리 켜기");
+  b.title=enabled?"소리 끄기":"소리 켜기";
+  b.innerHTML=icon(enabled?"speaker":"volume-x")+'<span class="header-action-text">소리</span>';
+}
+const audio=createAudio3d({onChange:syncSoundButton,onError:showToast});
+function playPitch(noteId,duration=1.2,kind="preview"){ const note=noteById(noteId); return note ? audio.play(note.midi,duration,kind):false; }
+function currentBeatMs(){return 60000/(Number($("autoplay-bpm").value)||100)/speed}
+
 
 function renderNoteInfo(note, altIndex, ks){
   const index = NOTES.indexOf(note);
@@ -1081,6 +1237,7 @@ function renderNoteInfo(note, altIndex, ks){
     </div>
     <div class="summary-actions">
       <button class="icon-button" data-action="previous" ${index === 0 ? "disabled" : ""} aria-label="이전 반음">${icon("chevron-left")}</button>
+      <button class="icon-button" data-action="replay" aria-label="현재 음 듣기" title="현재 음 듣기">${icon("speaker")}</button>
       <button class="icon-button" id="autoplay-btn" data-action="autoplay" aria-pressed="${autoplay.playing}" aria-label="${autoplay.playing ? "자동 재생 일시정지" : "도레미 자동 재생"}">${icon(autoplay.playing ? "pause" : "play")}</button>
       <button class="icon-button" data-action="next" ${index === NOTES.length - 1 ? "disabled" : ""} aria-label="다음 반음">${icon("chevron-right")}</button>
     </div>
@@ -1141,10 +1298,12 @@ function selectNote(noteId, opts = {}){
   const note = noteById(noteId);
   if (!note) return false;
   const source = opts.source || "tap";
+  if (learningMode !== "learn" && source !== "restore") return false;
   if (autoplay.playing && source !== "autoplay") stopAutoplay();
   const first = state.noteId === null;
   const changingNote = noteId !== state.noteId;
-  const altIndex = Number.isInteger(opts.altIndex) ? opts.altIndex : (changingNote ? -1 : state.altIndex);
+  const requestedAlt = Number.isInteger(opts.altIndex) ? opts.altIndex : (changingNote ? -1 : state.altIndex);
+  const altIndex = requestedAlt >= 0 && note.alt[requestedAlt] ? requestedAlt : -1;
   const ks = activeKeys(note, altIndex);
   const before = new Set(state.prevKeys), after = new Set(ks);
   const on = first ? [] : ks.filter(k => !before.has(k));
@@ -1171,6 +1330,9 @@ function selectNote(noteId, opts = {}){
     rememberSelection();
     try { history.replaceState(null, "", `${location.pathname}?${stateQuery()}${location.hash}`); } catch (error) { /* Safari 호출 빈도 제한 */ }
   }
+  if (opts.playSound !== false && !["deep-link","restore"].includes(source)){
+    playPitch(noteId, source==="autoplay" ? currentBeatMs()/1000*.9 : 1.2, source==="autoplay"?"autoplay":"preview");
+  }
   if (opts.announce !== false){
     const fingers = ks.map(k => ARIA_FINGER[k]).join(", ");
     $("aria-status").textContent = `${note.oct}옥타브 ${note.ko}(${note.name}). 누르는 손가락: ${fingers || "없음"}`;
@@ -1184,7 +1346,7 @@ function stepNote(delta){
   if (target) selectNote(target.id, { source:"arrow" });
 }
 
-/* 도레미 자동 재생 — 순서(현재 옥타브의 온음 + 한 옥타브 위 도), 100 BPM */
+/* 기존 도레미 기본 연습 — 현재 옥타브 온음과 위 도, 소리·3D 모션 동기화 */
 function buildScaleQueue(){
   const cur = noteById(state.noteId) || NOTES[0];
   const whites = NOTES.filter(n => n.oct === cur.oct && !n.id.includes("s")).map(n => n.id);
@@ -1200,17 +1362,18 @@ function syncAutoplayButton(){
   button.innerHTML = icon(autoplay.playing ? "pause" : "play");
 }
 function startAutoplay(){
-  stopAutoplay();
-  autoplay.queue = buildScaleQueue();
-  autoplay.idx = 0;
-  autoplay.playing = true;
+  if (learningMode!=="learn" || printBusy) return;
+  stopAutoplay(); audio.stopAll(); if (audio.enabled) audio.unlock();
+  autoplay.queue = buildScaleQueue(); autoplay.idx = 0; autoplay.playing = true;
+  autoplay.nextAt=performance.now(); const token=++autoplay.token;
   if (viewer && state.region === "auto") viewer.frame("hands");
   const step = () => {
-    if (!autoplay.playing) return;
+    if (!autoplay.playing || token!==autoplay.token) return;
     if (autoplay.idx >= autoplay.queue.length){ stopAutoplay(); return; }
     selectNote(autoplay.queue[autoplay.idx++], { source:"autoplay", animateCam:false, announce:false });
     syncAutoplayButton();
-    autoplay.timer = setTimeout(step, 600 / speed);
+    const beat=currentBeatMs(); autoplay.nextAt=Math.max(autoplay.nextAt+beat,performance.now()+30);
+    autoplay.timer = setTimeout(step, Math.max(0,autoplay.nextAt-performance.now()));
   };
   step();
 }
@@ -1219,6 +1382,7 @@ function stopAutoplay(){
   autoplay.playing = false;
   clearTimeout(autoplay.timer);
   autoplay.timer = null;
+  autoplay.token++; audio.stopKind("autoplay");
   syncAutoplayButton();
   if (wasPlaying && state.noteId){
     rememberSelection();
@@ -1305,12 +1469,113 @@ function initialSelection(){
   return { id, alt: Number.isInteger(alt) && noteById(id).alt[alt] ? alt : -1 };
 }
 
+let savedLearningView = null;
+function syncModeButtons(){
+  document.body.dataset.mode=learningMode;
+  document.querySelectorAll("[data-mode-target]").forEach(b=>{
+    b.setAttribute("aria-pressed",String(b.dataset.modeTarget===learningMode));
+    b.disabled=printBusy||(b.dataset.modeTarget==="quiz1"&&!viewer);
+    if(b.dataset.modeTarget==="quiz1"&&!viewer) b.title="3D 운지 맞히기는 WebGL 2가 필요합니다.";
+  });
+  const isLearn=learningMode==="learn";
+  $("note-info").hidden=!isLearn; $("finger-summary").hidden=!isLearn;
+  $("quiz-panel").hidden=isLearn; $("side-panel").hidden=!isLearn&&learningMode!=="speed";
+  $("options3d").hidden=!isLearn;
+  $("print-btn").disabled=$("print-current-btn").disabled=!isLearn||printBusy;
+}
+function stopLearning(mode){
+  stopAutoplay(); audio.stopAll();
+  if (learningMode==="learn") savedLearningView={view:state.view,region:state.region};
+  learningMode=mode; quizKeys=[]; $("print-menu").open=false;
+  // 배우기 화면의 음 정보, 손가락 정보, 이전 답의 강조를 모두 숨긴다.
+  $("stage-label").textContent="운지 연습"; $("aria-status").textContent="";
+  document.querySelectorAll(".note-btn").forEach(b=>{b.classList.remove("active");b.setAttribute("aria-pressed","false")});
+  syncModeButtons();
+  if(viewer){
+    viewer.onKeyClick(mode==="quiz2"?id=>quiz3d?.toggleKey(id):null);
+    viewer.setHandsVisible(mode!=="quiz2"&&state.opts.hands);
+    viewer.snap();
+    setRegion("auto"); viewer.frame("hands",true);
+  }
+  $("stage-hint").textContent=mode==="quiz2"?"키를 직접 클릭하거나 아래 키 버튼을 사용하세요":"드래그로 회전 · 휠/핀치로 확대";
+}
+function showQuizKeys(keys,{label="운지 연습",hideNames=false,octave}={}){
+  if(learningMode==="learn")return;
+  quizKeys=keys.slice();
+  $("stage-label").textContent=label;
+  if(viewer){
+    // 퀴즈 정답은 배경 색/강조가 아니라 문제용 운지 자체에만 표시한다.
+    viewer.show(quizKeys,{diff:false});
+    viewer.setLabel(hideNames?`3D 운지 문제 · ${keys.length}개 키 누름`:`${label} · ${keys.length}개 키 누름`);
+    if(learningMode==="quiz2" && label.includes("정답 운지")){
+      viewer.setHandsVisible(state.opts.hands);
+    } else if(learningMode==="quiz2") viewer.setHandsVisible(false);
+  }
+  if(learningMode==="speed" && [1,2,3].includes(octave)) showOctave(octave);
+}
+function restoreLearn(reviewId){
+  learningMode="learn";quizKeys=[];
+  syncModeButtons();
+  const saved=savedLearningView;savedLearningView=null;
+  if(saved){
+    state.view=saved.view;setRegion(saved.region==="free"?"auto":saved.region);
+    document.querySelectorAll(".view-chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===state.view)));
+  }
+  if(viewer){
+    viewer.onKeyClick(null);viewer.setHandsVisible(state.opts.hands);viewer.setView(state.view);
+  }
+  const noteId=noteById(reviewId)?reviewId:state.noteId||"C4";
+  selectNote(noteId,{source:"restore",altIndex:reviewId?-1:state.altIndex,announce:false,animateCam:false,playSound:false});
+  viewer?.frame(state.region==="auto"?"hands":state.region,true);
+  $("stage-hint").textContent=STAGE_HINT;
+}
+function chooseMode(target){
+  if(printBusy||!quiz3d)return;
+  if(target==="learn"){quiz3d.exit();return;}
+  if(target==="quiz1"&&!viewer){showToast("3D 퀴즈를 시작하려면 WebGL 2 지원 브라우저가 필요해요.");return;}
+  if(learningMode===target)return;
+  if(audio.enabled)audio.unlock();
+  quiz3d.start(target);
+}
+async function runPrint(current){
+  if(printBusy||learningMode!=="learn"||!printer3d)return;
+  printBusy=true; $("print-menu").open=false; syncModeButtons();
+  try { await (current?printer3d.printCurrent():printer3d.printAll()); }
+  finally { printBusy=false; syncModeButtons(); }
+}
+function initFeatures(){
+  syncSoundButton();
+  quiz3d=createQuiz3d({notes:NOTES,keyIds:KEY_IDS,ariaFinger:ARIA_FINGER,keyGroup:KEY_GROUP,
+    showKeys:showQuizKeys,restoreLearn,stopLearning,
+    playNote:(id,duration)=>playPitch(id,duration,"quiz"),stopSound:()=>audio.stopAll()});
+  printer3d=createPrint3d({notes:NOTES,keyIds:KEY_IDS,ariaFinger:ARIA_FINGER,keyGroup:KEY_GROUP,
+    getSelection:()=>({noteId:state.noteId,altIndex:state.altIndex}),onStatus:showToast,
+    beforePrepare:()=>{
+      stopAutoplay(); audio.stopAll();
+      if(!viewer)return false;
+      try{viewer.beginPrintCapture();return true;}catch(error){viewer.endPrintCapture();return false;}
+    },
+    capture:(id,alt)=>{const n=noteById(id);return n&&viewer?viewer.capturePrintKeys(activeKeys(n,alt)):null;},
+    afterPrepare:()=>viewer?.endPrintCapture()});
+  document.querySelectorAll("[data-mode-target]").forEach(b=>b.addEventListener("click",()=>chooseMode(b.dataset.modeTarget)));
+  $("sound-toggle").addEventListener("click",()=>audio.setEnabled(!audio.enabled));
+  $("print-btn").addEventListener("click",()=>runPrint(false));
+  $("print-current-btn").addEventListener("click",()=>runPrint(true));
+  document.addEventListener("pointerdown",event=>{if(!$("print-menu").contains(event.target))$("print-menu").open=false;});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")$("print-menu").open=false;});
+  window.addEventListener("beforeprint",()=>{stopAutoplay();audio.stopAll();quiz3d?.pause();});
+  window.addEventListener("afterprint",()=>{if(!document.hidden)quiz3d?.resume();});
+  syncModeButtons();
+}
+
 function bindUi(){
   $("selector3d").addEventListener("click", event => {
     const key = event.target.closest("[data-note]");
-    if (key){ selectNote(key.dataset.note, { source:"tap" }); return; }
+    if (key){ if(!quiz3d?.handleNote(key.dataset.note))selectNote(key.dataset.note,{source:"tap"});return; }
     const octave = event.target.closest("[data-octave]");
     if (!octave) return;
+    if(learningMode==="speed"){showOctave(Number(octave.dataset.octave));return;}
+    if(learningMode!=="learn")return;
     // 옥타브를 바꾸면 지금 음을 그 옥타브의 같은 계이름으로 옮긴다 (↑/↓ 키와 같은 동작) — 건반에는 늘 고른 음이 보인다
     const cur = noteById(state.noteId), target = Number(octave.dataset.octave);
     const same = cur && cur.oct !== target && NOTES.find(n => n.oct === target && n.midi % 12 === cur.midi % 12);
@@ -1323,6 +1588,7 @@ function bindUi(){
     if (action === "previous") stepNote(-1);
     if (action === "next") stepNote(1);
     if (action === "autoplay") autoplay.playing ? stopAutoplay() : startAutoplay();
+    if(action==="replay"){stopAutoplay();playPitch(state.noteId);if(!audio.enabled)showToast("상단 소리 버튼을 켜면 현재 음을 들을 수 있어요.");}
   });
   $("view-segment").addEventListener("click", event => {
     const button = event.target.closest("[data-region]");
@@ -1352,21 +1618,26 @@ function bindUi(){
   document.addEventListener("keydown", event => {
     if (event.ctrlKey || event.metaKey || event.isComposing || event.keyCode === 229) return;
     if (event.target instanceof Element && (event.target.matches("input,select,textarea") || event.target.isContentEditable)) return;
+    if (learningMode==="quiz1"||learningMode==="quiz2"||printBusy) return;
     const mod = event.shiftKey ? (event.altKey ? null : "shift") : (event.altKey ? "alt" : "plain");
     const shortcutNote = mod && NOTE_SHORTCUTS[mod][event.code];
     if (shortcutNote){
       event.preventDefault();
-      if (!event.repeat) selectNote(shortcutNote, { source:"shortcut" });
+      if (!event.repeat && !quiz3d?.handleNote(shortcutNote)) selectNote(shortcutNote, { source:"shortcut" });
       return;
     }
-    if (event.shiftKey || event.altKey) return;
+    if (learningMode==="speed" || event.shiftKey || event.altKey) return;
     const delta = { ArrowRight:1, ArrowLeft:-1, ArrowUp:12, ArrowDown:-12 }[event.key];
     if (!delta) return;
     const cur = noteById(state.noteId);
     if (cur && NOTES.some(n => n.midi === cur.midi + delta)){ event.preventDefault(); stepNote(delta); }
   });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) stopAutoplay(); });
-  window.addEventListener("pagehide", stopAutoplay);
+  document.addEventListener("visibilitychange", () => {
+    if(document.hidden){stopAutoplay();audio.stopAll();quiz3d?.pause();}
+    else quiz3d?.resume();
+  });
+  window.addEventListener("pagehide",()=>{stopAutoplay();audio.stopAll();quiz3d?.pause();});
+  window.addEventListener("pageshow",()=>{if(!document.hidden)quiz3d?.resume();});
 }
 
 /* =====================================================================
@@ -1418,6 +1689,10 @@ if (viewer){
   window.__flute3d.ready = true;
   window.__flute3d.handsReady = applyHandStyle();
 }
+initFeatures();
+window.__flute3d.quiz = quiz3d;
+window.__flute3d.audio = audio;
+window.__flute3d.print = printer3d;
 window.__flute3d.selectNote = selectNote;
 window.__flute3d.state = state;
 window.__flute3d.viewer = viewer;

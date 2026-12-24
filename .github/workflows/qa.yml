@@ -25,3 +25,15 @@ jobs:
 
       - name: 3D 사람 손 데이터 검사
         run: node qa/check-3d-hands.mjs
+
+      - name: 3D 퀴즈 및 직접 운지 검사
+        run: node qa/test-quiz3d.mjs
+
+      - name: 기존 플루트 음 재생 검사
+        run: node qa/check-audio3d.mjs
+
+      - name: 전체 37음 및 현재 운지 인쇄 검사
+        run: node qa/check-print3d.mjs
+
+      - name: 3D 학습 기능과 오프라인 통합 검사
+        run: node qa/check-3d-learning.mjs

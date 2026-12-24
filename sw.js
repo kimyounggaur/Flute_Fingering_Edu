@@ -1,11 +1,14 @@
 "use strict";
 
-const CACHE_VERSION = "flute-edu-v3.0.0";
+const CACHE_VERSION = "flute-edu-v3.1.0";
 const THREE_DIR = "./vendor/three-0.170.0";
 const HAND_DIR = "./vendor/human-hands-0.1.0";
 const APP_SHELL = [
   "./index.html",
   "./3d.html",
+  "./quiz3d.mjs",
+  "./audio3d.mjs",
+  "./print3d.mjs",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -63,8 +66,8 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  /* 아이콘·매니페스트·라이브러리(폴더 이름에 버전 포함)는 캐시 우선 */
-  if (url.href.startsWith(scoped("./icons/")) || url.href.startsWith(scoped("./vendor/")) || url.href.startsWith(scoped("./manifest.webmanifest"))){
+  /* 앱 모듈·아이콘·매니페스트·라이브러리는 버전별 캐시 우선 */
+  if (["./quiz3d.mjs","./audio3d.mjs","./print3d.mjs"].some(file=>url.origin+url.pathname===scoped(file)) || url.href.startsWith(scoped("./icons/")) || url.href.startsWith(scoped("./vendor/")) || url.href.startsWith(scoped("./manifest.webmanifest"))){
     event.respondWith(caches.open(CACHE_VERSION).then(cache => cache.match(request, {ignoreSearch:true})).then(cached => cached || fetch(request)));
   }
 });
