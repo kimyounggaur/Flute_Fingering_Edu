@@ -248,7 +248,7 @@ export function createQuiz3d({notes,keyIds,ariaFinger,keyGroup,showKeys,restoreL
   function showBuild(){
     const question=q();
     showKeys([],{label:`${noteName(question)} · 직접 누르기`,hideNames:false});
-    body().innerHTML=`<p class="q3-question">문제 ${index+1} / ${QUIZ_TOTAL} · <strong>${escapeHtml(noteName(question))}</strong>의 기본 운지를 직접 만드세요. 실제 3D 플루트 또는 아래 15개 키 버튼을 사용합니다.</p>
+    body().innerHTML=`<p class="q3-question">문제 ${index+1} / ${QUIZ_TOTAL} · <strong>${escapeHtml(noteName(question))}</strong>의 기본 운지를 직접 만드세요. 아래 15개 키 버튼을 사용하세요. 3D 화면이 보일 때는 플루트 키도 직접 누를 수 있어요.</p>
       <div class="q3-pad" role="group" aria-label="15개 플루트 키">
         ${GROUPS.map(g=>`<div class="q3-keygroup"><h4>${escapeHtml(g.label)}</h4>${g.keys.filter(k=>keyIds.includes(k)).map(k=>`<button type="button" class="q3-key" data-q3-key="${k}" style="--key-color:var(--c-${escapeHtml(keyGroup[k])},#b8893a)" aria-label="${escapeHtml(ariaFinger[k])}" aria-pressed="false" title="${escapeHtml(ariaFinger[k])}">${escapeHtml(KEY_LABEL[k]||k)}</button>`).join("")}</div>`).join("")}
       </div><div class="q3-actions"><button type="button" class="q3-primary" data-q3-action="check">확인</button><button type="button" data-q3-action="clear">모두 지우기</button></div>
@@ -309,7 +309,7 @@ export function createQuiz3d({notes,keyIds,ariaFinger,keyGroup,showKeys,restoreL
     const wrong=keyIds.filter(k=>selected.has(k)&&!target.has(k)).map(k=>ariaFinger[k]);
     const missing=keyIds.filter(k=>target.has(k)&&!selected.has(k)).map(k=>ariaFinger[k]);
     feedback().textContent=correct?`완벽해요! ${ms}ms`:
-      `잘못 누름: ${wrong.join(", ")||"없음"} · 빠뜨림: ${missing.join(", ")||"없음"}. ${question.tip||""} 3D 모델에 정답 운지를 표시했어요.`;
+      `잘못 누름: ${wrong.join(", ")||"없음"} · 빠뜨림: ${missing.join(", ")||"없음"}. ${question.tip||""} 키 버튼에 정답 운지를 표시했어요.`;
     // 채점 후 실제 3D 정답을 보여 주고, 패드에는 입력과 누락을 색으로 남긴다.
     showKeys(question.keys,{label:`${noteName(question)} · 정답 운지`,hideNames:false});nextButton();
   }

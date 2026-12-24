@@ -103,6 +103,12 @@ for(let i=0;i<QUIZ_TOTAL;i++){
 assert(panel.elements['.q3-body'].innerHTML.includes('10 / 10 정답'));
 assert.equal(JSON.parse(storage.get('fluteEdu.3dQuiz')).best.build,10);
 
+quiz.start('quiz2');
+assert(panel.elements['.q3-body'].innerHTML.includes('3D 화면이 보일 때는'));
+panel.click({q3Action:'check'});
+assert(panel.elements['.q3-feedback'].textContent.includes('키 버튼에 정답 운지를 표시했어요.'));
+assert(!panel.elements['.q3-feedback'].textContent.includes('3D 모델에 정답 운지를 표시'));
+
 quiz.start('speed');
 assert.equal(quiz.mode,'speed');
 for(let i=0;i<QUIZ_TOTAL;i++){

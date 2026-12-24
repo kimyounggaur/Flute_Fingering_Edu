@@ -22,10 +22,10 @@ assert.doesNotMatch(html,/back-2d|fallback-2d|open-3d|2D 운지표/);
 for(const scope of ["https://app.example/","https://app.example/flute/"]){
  const handlers={},items=new Map();let skipped=false,claimed=false,deleted=[];
  const cache={async addAll(urls){for(const url of urls){const path=url.slice(scope.length);assert.ok(existsSync(new URL(path,root)),path);items.set(url,path)}},async match(key,opt){const url=typeof key==="string"?key:key.url;return items.get(opt?.ignoreSearch?url.split("?")[0]:url)},async put(k,v){items.set(k,v)}};
- const ctx={URL,self:{location:new URL(scope),registration:{scope},addEventListener:(type,fn)=>handlers[type]=fn,skipWaiting:()=>{skipped=true},clients:{claim:()=>{claimed=true}}},caches:{open:async()=>cache,keys:async()=>["flute-edu-v3.0.0","flute-edu-v3.1.0"],delete:async k=>deleted.push(k)},fetch:async()=>{throw Error("offline")}};
+ const ctx={URL,self:{location:new URL(scope),registration:{scope},addEventListener:(type,fn)=>handlers[type]=fn,skipWaiting:()=>{skipped=true},clients:{claim:()=>{claimed=true}}},caches:{open:async()=>cache,keys:async()=>["flute-edu-v3.0.0","flute-edu-v3.1.0","flute-edu-v3.1.1"],delete:async k=>deleted.push(k)},fetch:async()=>{throw Error("offline")}};
  vm.runInNewContext(sw,ctx);
  let wait;handlers.install({waitUntil:p=>wait=p});await wait;assert.ok(skipped);
- handlers.activate({waitUntil:p=>wait=p});await wait;assert.ok(claimed);assert.deepEqual(deleted,["flute-edu-v3.0.0"]);
+ handlers.activate({waitUntil:p=>wait=p});await wait;assert.ok(claimed);assert.deepEqual(deleted,["flute-edu-v3.0.0","flute-edu-v3.1.0"]);
  async function get(path,mode="cors"){let res;handlers.fetch({request:{url:scope+path,method:"GET",mode},respondWith:p=>res=p});return await res}
  assert.equal(await get("?note=C5","navigate"),"index.html");
  assert.equal(await get("3d.html?note=As4&alt=0","navigate"),"3d.html");

@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_VERSION = "flute-edu-v3.1.0";
+const CACHE_VERSION = "flute-edu-v3.1.1";
 const THREE_DIR = "./vendor/three-0.170.0";
 const HAND_DIR = "./vendor/human-hands-0.1.0";
 const APP_SHELL = [
