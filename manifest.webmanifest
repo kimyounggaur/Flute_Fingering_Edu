@@ -1,10 +1,10 @@
 {
   "name": "플루트 계이름 운지법 배우기",
   "short_name": "플루트 운지",
-  "description": "37개 플루트 계이름의 표준 운지를 손가락 애니메이션과 소리로 익히는 학습 앱",
+  "description": "37개 플루트 계이름의 표준 운지를 3D 플루트와 손가락 애니메이션으로 익히는 학습 앱",
   "lang": "ko",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f5f7fa",

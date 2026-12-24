@@ -4,7 +4,7 @@
  * 의존성 없음 · Node 18+ · 실행: node qa/check-3d-hands.mjs
  *
  *  1. 모든 운지(대체 운지 포함)에 왼손·오른손 모양이 빠짐없이 있는가
- *  2. 손 자세를 계산할 때 쓴 키 위치(KEY3D)와 담당 손가락(FINGER_KEYS)이 지금 3d.html과 같은가
+ *  2. 손 자세를 계산할 때 쓴 키 위치(KEY3D)와 담당 손가락(FINGER_KEYS)이 지금 index.html과 같은가
  *  3. 누르는 손끝이 눌린 키 위에 실제로 닿는가
  * 키 위치를 고쳐서 2·3에 걸리면 손 자세를 다시 계산해야 합니다 (tools/human-hands/README.md).
  */
@@ -15,7 +15,7 @@ import vm from "node:vm";
 import { isDeepStrictEqual } from "node:util";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const page = readFileSync(join(ROOT, "3d.html"), "utf8"), worker = readFileSync(join(ROOT, "sw.js"), "utf8");
+const page = readFileSync(join(ROOT, "index.html"), "utf8"), worker = readFileSync(join(ROOT, "sw.js"), "utf8");
 const folder = /HAND_DIR = "\.\/(vendor\/human-hands-[^"]+)"/.exec(page)?.[1];
 const problems = [];
 const CONTACT_MM = 2.5; // 손끝 표면의 점 간격(약 1mm)까지 넣은 여유
@@ -23,7 +23,7 @@ const CONTACT_MM = 2.5; // 손끝 표면의 점 간격(약 1mm)까지 넣은 여
 /** 들여쓴 `const NAME = <식>;` 의 <식>을 평가한다 */
 function readConst(name, scope = {}){
   const match = new RegExp(`^\\s*const\\s+${name}\\s*=`, "m").exec(page);
-  if (!match) throw new Error(`3d.html: ${name} 선언을 찾지 못했어요`);
+  if (!match) throw new Error(`index.html: ${name} 선언을 찾지 못했어요`);
   let i = match.index + match[0].length, depth = 0;
   const begin = i;
   for (; i < page.length; i++){
@@ -40,14 +40,14 @@ const number = name => Number(new RegExp(`\\b${name} = (-?[\\d.]+)`).exec(page)[
 const CUP_PHI = number("CUP_PHI"), ROD_PHI = number("ROD_PHI"), R = number("R");
 const KEY3D = readConst("KEY3D", { CUP_PHI, ROD_PHI }), FINGER_KEYS = readConst("FINGER_KEYS"), NOTES = readConst("NOTES");
 
-if (!folder) throw new Error("3d.html: HAND_DIR을 찾지 못했어요");
+if (!folder) throw new Error("index.html: HAND_DIR을 찾지 못했어요");
 const { decodeHands, subdivider, shapeName, LEFT_KEYS } = await import(join(ROOT, folder, "human-hands.js"));
 const data = JSON.parse(readFileSync(join(ROOT, folder, "flute-hands.json"), "utf8")), hands = decodeHands(data);
 
 /* 0. 파일과 오프라인 목록 */
 for (const file of ["human-hands.js", "flute-hands.json", "LICENSE-MHR.txt", "README.md"])
   if (!readdirSync(join(ROOT, folder)).includes(file)) problems.push(`${folder}/${file} 파일이 없어요`);
-if (!worker.includes(`"/${folder}"`)) problems.push(`sw.js의 HAND_DIR이 /${folder}가 아니에요 (오프라인에서 사람 손이 안 나와요)`);
+if (!worker.includes(`"./${folder}"`)) problems.push(`sw.js의 HAND_DIR이 ./${folder}가 아니에요 (오프라인에서 사람 손이 안 나와요)`);
 
 /* 1. 운지마다 딱 맞는 손 모양 */
 const fingerings = NOTES.flatMap(note => [[note.id, note.keys], ...note.alt.map(alt => [`${note.id}(${alt.name})`, alt.keys])]);
@@ -60,12 +60,12 @@ for (const [label, keys] of fingerings){
 
 /* 2. 자세를 계산한 조건 = 지금 화면의 조건 */
 for (const key of Object.keys(KEY3D))
-  if (!isDeepStrictEqual(KEY3D[key], data.keys[key])) problems.push(`KEY3D.${key}: 3d.html=${JSON.stringify(KEY3D[key])} / 손 자세 계산=${JSON.stringify(data.keys[key])}`);
+  if (!isDeepStrictEqual(KEY3D[key], data.keys[key])) problems.push(`KEY3D.${key}: index.html=${JSON.stringify(KEY3D[key])} / 손 자세 계산=${JSON.stringify(data.keys[key])}`);
 const owner = Object.fromEntries(Object.entries(FINGER_KEYS).flatMap(([side, fingers]) => Object.entries(fingers).flatMap(([finger, keys]) => keys.map(key => [key, `${side} ${finger}`]))));
 for (const key of Object.keys(KEY3D))
-  if (owner[key] !== data.fingers[key]) problems.push(`${key}: 3d.html은 ${owner[key]}, 손 자세는 ${data.fingers[key]} 손가락으로 눌러요`);
+  if (owner[key] !== data.fingers[key]) problems.push(`${key}: index.html은 ${owner[key]}, 손 자세는 ${data.fingers[key]} 손가락으로 눌러요`);
 
-/* 3. 눌린 키 윗면의 가운데와 손 표면 사이 거리 (3d.html buildKey · applyKeyVisual과 같은 계산) */
+/* 3. 눌린 키 윗면의 가운데와 손 표면 사이 거리 (index.html buildKey · applyKeyVisual과 같은 계산) */
 const rad = degrees => degrees * Math.PI / 180;
 const ring = (x, phi, r) => [x, r * Math.cos(rad(phi)), -r * Math.sin(rad(phi))], normal = phi => ring(0, phi, 1);
 const turn = ([x, y, z], a) => [x, y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];

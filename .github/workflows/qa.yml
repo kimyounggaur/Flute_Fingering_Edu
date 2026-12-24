@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 24
 
-      - name: 2D·3D 운지 데이터 동기화 검사
+      - name: 3D 운지 데이터 및 기본 진입 검사
         run: node qa/check-3d-data.mjs
 
       - name: 3D 사람 손 데이터 검사

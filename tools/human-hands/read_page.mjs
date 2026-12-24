@@ -1,5 +1,5 @@
-// 3d.html에 적힌 플루트 치수와 운지를 읽어 JSON으로 찍는다. 화면과 자세 계산이 같은 값을 쓰게 하기 위한 것.
-// 사용: node read_page.mjs ../../3d.html
+// index.html에 적힌 플루트 치수와 운지를 읽어 JSON으로 찍는다. 화면과 자세 계산이 같은 값을 쓰게 하기 위한 것.
+// 사용: node read_page.mjs ../../index.html
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 

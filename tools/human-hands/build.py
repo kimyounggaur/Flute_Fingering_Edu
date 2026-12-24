@@ -11,7 +11,7 @@ from grip import Flute, Grip, HOME
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-PAGE, POSES = ROOT/"3d.html", HERE/"poses.json"
+PAGE, POSES = ROOT/"index.html", HERE/"poses.json"
 SIDES = {"l": "left", "r": "right"}
 REACH = {"lowC", "lowCis"}  # 손목이 발관 쪽으로 따라가는 키
 
