@@ -26,6 +26,9 @@ jobs:
       - name: 3D 사람 손 데이터 검사
         run: node qa/check-3d-hands.mjs
 
+      - name: 알토 · 피콜로 · 베이스 운지 · 모델 · 손 검사
+        run: node qa/check-3d-instruments.mjs
+
       - name: 3D 퀴즈 및 직접 운지 검사
         run: node qa/test-quiz3d.mjs
 
