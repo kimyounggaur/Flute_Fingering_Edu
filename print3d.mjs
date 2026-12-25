@@ -37,9 +37,9 @@ function selectionEntry(notes, selection){
   const alt = Number(selection?.altIndex ?? selection?.alt ?? -1);
   return {note,altIndex:Number.isInteger(alt) && note.alt?.[alt] ? alt : -1};
 }
-function miniDiagram(entry){
+function miniDiagram(entry,keyIds){
   const set = new Set(entryKeys(entry));
-  const shapes = MINI_LAYOUT.map(m=>{
+  const shapes = MINI_LAYOUT.filter(m=>keyIds.includes(m.k)).map(m=>{
     const fill = set.has(m.k) ? "#20283a" : "#fff";
     const style = ` fill="${fill}" stroke="#20283a" stroke-width="1.2"`;
     return m.shape === "c" ? `<circle cx="${m.x}" cy="${m.y}" r="${m.r}"${style}/>` : `<ellipse cx="${m.x}" cy="${m.y}" rx="${m.rx}" ry="${m.ry}"${style}/>`;
@@ -49,8 +49,9 @@ function miniDiagram(entry){
 function printLegend(keyIds, ariaFinger){
   return `<div class="p3-legend"><p>3D 이미지의 색이 표시된 키 / 도식의 ● 누름 · ○ 뗌. 각 카드 아래 눌러야 할 키를 확인하세요.</p><div class="p3-legend-grid">${keyIds.map(k=>`<span><b>${escapeHtml(SHORT_KEYS[k]??k)}</b> ${escapeHtml(ariaFinger[k]??k)}</span>`).join("")}</div></div>`;
 }
-/** HTML generator shared by the print controller and the node checks. */
-export function buildPrintMarkup({notes,keyIds,ariaFinger,selection=null,kind="all",snapshots=new Map()}){
+/** HTML generator shared by the print controller and the node checks.
+ * instrument: 플루트가 아닐 때 {name, about} — 제목과 꼬리말에 쓴다. */
+export function buildPrintMarkup({notes,keyIds,ariaFinger,selection=null,kind="all",snapshots=new Map(),instrument=null}){
   const selected = kind === "current" ? selectionEntry(notes,selection) : null;
   const entries = selected ? [selected] : allEntries(notes);
   const octaves = [...new Set(entries.map(e=>e.note.oct))];
@@ -68,14 +69,16 @@ export function buildPrintMarkup({notes,keyIds,ariaFinger,selection=null,kind="a
       const name=`${note.ko} ${note.name} · ${entryLabel(entry)}`;
       return `<article class="p3-card${selected?' p3-current-card':''}" data-note="${escapeHtml(note.id)}" data-alt-index="${altIndex}">
   <div class="p3-name"><strong>${escapeHtml(note.ko)} <small>${escapeHtml(note.name)}</small></strong><span>${escapeHtml(entryLabel(entry))}</span></div>
-  <div class="p3-picture${hasSnapshot?' p3-rendered':' p3-fallback'}">${hasSnapshot?`<img src="${snapshot}" alt="${escapeHtml(name)} 3D 운지" decoding="sync">`:miniDiagram(entry)}<span class="p3-picture-type">${hasSnapshot?'3D 캡처':'운지 도식'}</span></div>
+  <div class="p3-picture${hasSnapshot?' p3-rendered':' p3-fallback'}">${hasSnapshot?`<img src="${snapshot}" alt="${escapeHtml(name)} 3D 운지" decoding="sync">`:miniDiagram(entry,keyIds)}<span class="p3-picture-type">${hasSnapshot?'3D 캡처':'운지 도식'}</span></div>
   <div class="p3-keys" aria-label="누르는 키: ${escapeHtml(exactText)}"><b>누름</b> ${pressedText}</div>
   ${selected?`<p class="p3-exact">${escapeHtml(exactText)}</p>${note.tip?`<p class="p3-tip">${escapeHtml(note.tip)}</p>`:""}`:""}
 </article>`;
     }).join("");
     const range=octaveEntries.length>1?`${octaveEntries[0].note.name}–${octaveEntries.at(-1).note.name}`:octaveEntries[0].note.name;
-    const title = selected ? "플루트 3D 운지 · 현재 음" : "플루트 표준 운지표 · 37음";
-    return `<section class="p3-page${selected?' p3-current-page':''}" data-octave="${oct}"><div class="p3-title"><h1>${title}</h1><div>${escapeHtml(OCT_LABELS[oct]??`${oct}옥타브`)} · ${escapeHtml(range)}${selected?'':` · ${page+1}/${octaves.length}`}</div></div>${legend}<div class="p3-grid">${cards}</div><p class="p3-source">플루트 운지법 배우기 · C풋 플루트 기준 · 3D 손 자세는 학습용 근사 모델 · 운지 데이터: flutetunes.com / Woodwind Fingering Guide 교차 검증</p></section>`;
+    const family = escapeHtml(instrument?.name ?? "플루트");
+    const title = selected ? `${family} 3D 운지 · 현재 음` : `${family} ${instrument?"":"표준 "}운지표 · ${notes.length}음`;
+    const basis = instrument ? `${family}(${escapeHtml(instrument.about)})` : "C풋 플루트 기준";
+    return `<section class="p3-page${selected?' p3-current-page':''}" data-octave="${oct}"><div class="p3-title"><h1>${title}</h1><div>${escapeHtml(OCT_LABELS[oct]??`${oct}옥타브`)} · ${escapeHtml(range)}${selected?'':` · ${page+1}/${octaves.length}`}</div></div>${legend}<div class="p3-grid">${cards}</div><p class="p3-source">플루트 운지법 배우기 · ${basis} · 3D 손 자세는 학습용 근사 모델 · 운지 데이터: flutetunes.com / Woodwind Fingering Guide 교차 검증</p></section>`;
   }).join("");
 }
 const CSS = `
@@ -120,14 +123,17 @@ const CSS = `
 }
 `;
 /**
- * @param {{notes:Array,keyIds:Array,ariaFinger:Object,keyGroup?:Object,capture?:Function,getSelection?:Function,beforePrepare?:Function,afterPrepare?:Function,onStatus?:Function}} props
+ * @param {{notes:Array,keyIds:Array,ariaFinger:Object,keyGroup?:Object,instrument?:{name:string,about:string},capture?:Function,getSelection?:Function,beforePrepare?:Function,afterPrepare?:Function,onStatus?:Function}} props
  * The live viewer owns its state and its capture routine; this controller only renders printable references.
  */
-export function createPrint3d({notes,keyIds,ariaFinger,capture,getSelection=()=>null,beforePrepare=()=>undefined,afterPrepare=()=>{},onStatus=()=>{}}){
+export function createPrint3d({notes,keyIds,ariaFinger,instrument=null,capture,getSelection=()=>null,beforePrepare=()=>undefined,afterPrepare=()=>{},onStatus=()=>{}}){
   const style=document.createElement("style");style.id=STYLE_ID;style.textContent=CSS;document.head.appendChild(style);
-  const sheet=document.createElement("div");sheet.id=SHEET_ID;sheet.setAttribute("aria-label","플루트 인쇄용 운지표");document.body.appendChild(sheet);
+  const sheet=document.createElement("div");sheet.id=SHEET_ID;document.body.appendChild(sheet);
   let preparing=false;
-  const render = (kind="all",selection=null,snapshots=new Map()) => {sheet.innerHTML=buildPrintMarkup({notes,keyIds,ariaFinger,kind,selection,snapshots});};
+  const render = (kind="all",selection=null,snapshots=new Map()) => {
+    sheet.setAttribute("aria-label",`${instrument?.name ?? "플루트"} 인쇄용 운지표`);
+    sheet.innerHTML=buildPrintMarkup({notes,keyIds,ariaFinger,instrument,kind,selection,snapshots});
+  };
   // Ctrl+P and browser menu always see content, including engines that fire beforeprint after changing layout.
   render();
   const reset = () => {if(!preparing) render();};
@@ -181,6 +187,8 @@ export function createPrint3d({notes,keyIds,ariaFinger,capture,getSelection=()=>
   }
   return {
     printAll:()=>prepare("all"),printCurrent:()=>prepare("current"),
+    /** 악기를 바꿨을 때: 그 악기의 운지표로 다시 만든다 */
+    setData(next){({notes,keyIds,instrument=null}=next);render();},
     get preparing(){return preparing;},
     destroy(){window.removeEventListener("afterprint",reset);style.remove();sheet.remove();}
   };

@@ -102,12 +102,13 @@ const styles=`
 function safeNumber(value,max=Infinity){
   return Number.isFinite(value) ? Math.max(0,Math.min(max,value)) : 0;
 }
-function loadProgress(notes){
+function loadProgress(notes,storageKey){
   const blank={version:1,best:{quiz1:0,build:0,speed:null},notes:{}};
   const read=key=>{try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}};
-  const saved=read(STORAGE_KEY), legacy=read("fluteEdu.v2");
+  const flute=storageKey===STORAGE_KEY; // 이전 앱의 기록은 플루트 것이다
+  const saved=read(storageKey), legacy=flute?read("fluteEdu.v2"):null;
   const source=saved?.version===1?saved:legacy;
-  const legacyRecord=(key)=>{try{return safeNumber(Number(localStorage.getItem(key)),10)}catch{return 0}};
+  const legacyRecord=(key)=>{try{return flute?safeNumber(Number(localStorage.getItem(key)),10):0}catch{return 0}};
   for(const key of ["quiz1","build"]){
     blank.best[key]=Math.max(safeNumber(source?.best?.[key],10),legacyRecord(key==="quiz1"?"fluteQuizBest1":"fluteQuizBest2"));
   }
@@ -124,21 +125,21 @@ function loadProgress(notes){
 }
 function vibrate(pattern){try{navigator.vibrate?.(pattern)}catch{}}
 
-export function createQuiz3d({notes,keyIds,ariaFinger,keyGroup,showKeys,restoreLearn,stopLearning,playNote,stopSound}){
+export function createQuiz3d({notes,keyIds,ariaFinger,keyGroup,showKeys,restoreLearn,stopLearning,playNote,stopSound,storageKey=STORAGE_KEY}){
   const panel=document.getElementById("quiz-panel");
   if(!panel)throw new Error("quiz-panel is required");
   if(!document.getElementById("quiz3d-style")){
     const style=document.createElement("style");style.id="quiz3d-style";style.textContent=styles;document.head.append(style);
   }
-  const byId=new Map(notes.map(n=>[n.id,n]));
-  const progress=loadProgress(notes);
+  let byId=new Map(notes.map(n=>[n.id,n]));
+  let progress=loadProgress(notes,storageKey);
   let range="12", mode="learn", queue=[], index=0, score=0, phase="idle", missed=new Set(), selected=new Set(), results=[], daily=false;
   let timer=null, timerAction=null, remaining=0, deadline=0, paused=false, startedAt=0, elapsed=0, epoch=0;
   const q=()=>queue[index];
   const find=selector=>panel.querySelector(selector);
   const body=()=>find(".q3-body");
   const feedback=()=>find(".q3-feedback");
-  const save=()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(progress))}catch{}};
+  const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify(progress))}catch{}};
   const elapsedMs=()=>Math.round(elapsed+(paused?0:Math.max(0,performance.now()-startedAt)));
   const duration=()=>mode==="speed"?Math.min(elapsedMs(),TIME_LIMIT):elapsedMs();
   const record=(note,correct,responseMs)=>{
@@ -185,7 +186,7 @@ export function createQuiz3d({notes,keyIds,ariaFinger,keyGroup,showKeys,restoreL
     panel.innerHTML=`<div class="q3-header"><strong class="q3-title">${mode==="quiz1"?"운지 맞히기":mode==="quiz2"?"직접 운지":"스피드 연습"}</strong><button type="button" data-q3-action="exit">배우기로</button></div>
       <div class="q3-meta">
         ${mode==="speed"?'<span class="q3-status">1~2옥타브 단축키 · 5초</span>':
-          `<label>출제 범위<select id="quiz-range" aria-label="출제 범위"><option value="1" ${range==="1"?"selected":""}>1옥타브</option><option value="12" ${range==="12"?"selected":""}>1~2옥타브</option><option value="123" ${range==="123"?"selected":""}>전체 37음</option></select></label>`}
+          `<label>출제 범위<select id="quiz-range" aria-label="출제 범위"><option value="1" ${range==="1"?"selected":""}>1옥타브</option><option value="12" ${range==="12"?"selected":""}>1~2옥타브</option><option value="123" ${range==="123"?"selected":""}>전체 ${notes.length}음</option></select></label>`}
         <progress class="q3-progress" aria-label="문제 진행률" max="${QUIZ_TOTAL}" value="0"></progress>
         <span class="q3-score" aria-live="polite">0 / ${QUIZ_TOTAL}</span>
       </div>
@@ -248,8 +249,8 @@ export function createQuiz3d({notes,keyIds,ariaFinger,keyGroup,showKeys,restoreL
   function showBuild(){
     const question=q();
     showKeys([],{label:`${noteName(question)} · 직접 누르기`,hideNames:false});
-    body().innerHTML=`<p class="q3-question">문제 ${index+1} / ${QUIZ_TOTAL} · <strong>${escapeHtml(noteName(question))}</strong>의 기본 운지를 직접 만드세요. 아래 15개 키 버튼을 사용하세요. 3D 화면이 보일 때는 플루트 키도 직접 누를 수 있어요.</p>
-      <div class="q3-pad" role="group" aria-label="15개 플루트 키">
+    body().innerHTML=`<p class="q3-question">문제 ${index+1} / ${QUIZ_TOTAL} · <strong>${escapeHtml(noteName(question))}</strong>의 기본 운지를 직접 만드세요. 아래 ${keyIds.length}개 키 버튼을 사용하세요. 3D 화면이 보일 때는 악기의 키도 직접 누를 수 있어요.</p>
+      <div class="q3-pad" role="group" aria-label="${keyIds.length}개 키">
         ${GROUPS.map(g=>`<div class="q3-keygroup"><h4>${escapeHtml(g.label)}</h4>${g.keys.filter(k=>keyIds.includes(k)).map(k=>`<button type="button" class="q3-key" data-q3-key="${k}" style="--key-color:var(--c-${escapeHtml(keyGroup[k])},#b8893a)" aria-label="${escapeHtml(ariaFinger[k])}" aria-pressed="false" title="${escapeHtml(ariaFinger[k])}">${escapeHtml(KEY_LABEL[k]||k)}</button>`).join("")}</div>`).join("")}
       </div><div class="q3-actions"><button type="button" class="q3-primary" data-q3-action="check">확인</button><button type="button" data-q3-action="clear">모두 지우기</button></div>
       <div class="q3-feedback" role="status" aria-live="polite"></div>`;
@@ -370,5 +371,12 @@ export function createQuiz3d({notes,keyIds,ariaFinger,keyGroup,showKeys,restoreL
       if(mode==="quiz1"||mode==="quiz2")start(mode);
     }
   });
-  return {start,exit,get mode(){return mode},handleNote,toggleKey,pause,resume};
+  /* 악기를 바꿨을 때: 그 악기의 운지표 · 키 · 학습 기록으로 */
+  function setData(next){
+    exit();
+    ({notes,keyIds,storageKey=STORAGE_KEY}=next);
+    byId=new Map(notes.map(n=>[n.id,n]));
+    progress=loadProgress(notes,storageKey);
+  }
+  return {start,exit,get mode(){return mode},handleNote,toggleKey,pause,resume,setData};
 }

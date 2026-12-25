@@ -5,6 +5,7 @@
 | 파일 | 내용 |
 |---|---|
 | `flute-hands.json` | 손 메시, 피부 속성, 손 모양 27가지(왼손 14 · 오른손 13). 451 kB, 압축 전송 약 185 kB |
+| `alto-hands.json` · `piccolo-hands.json` · `bass-hands.json` | 같은 형식으로 알토 · 피콜로 · 베이스를 쥔 손(440~462 kB). 그 악기를 처음 고를 때 받습니다. 만드는 법은 `tools/instruments/README.md` |
 | `human-hands.js` | 위 데이터를 풀어 그리는 모듈. three.js를 인자로 받고 다른 의존성은 없습니다 |
 | `LICENSE-MHR.txt` | 손 형태의 라이선스(Apache License 2.0) |
 

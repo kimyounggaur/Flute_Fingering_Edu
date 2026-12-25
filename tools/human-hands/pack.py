@@ -211,8 +211,8 @@ def bend_amounts(hand, joints):
     return [int(round(float(v)*100)) for v in rows]
 
 
-def pack(hands, flute, poses):
-    """hands = {'l': Hand, 'r': Hand}, poses = {'l': {이름: 자세}, 'r': {…}}"""
+def pack(hands, flute, poses, shade=None):
+    """hands = {'l': Hand, 'r': Hand}, poses = {'l': {이름: 자세}, 'r': {…}}. shade를 주면 그늘을 그 악기 모양으로 굽는다"""
     left, right = hands["l"], hands["r"]
     n, faces = len(left.rest), left.faces
     order = walk_order(neighbours(n, faces), int(np.linalg.norm(left.rest - left.at("lowarm"), axis=1).argmin()))
@@ -259,7 +259,7 @@ def pack(hands, flute, poses):
         S=fine(S, STEP["S"]), D=fine(D, STEP["D"]), nail=fine(nail, STEP["nail"]), finger=text(np.concatenate([finger[:n], edge_finger])),
         shapes={}, keys=flute.keys, fingers={k: f"{side.upper()} {f}" for k, (side, f) in flute.owner.items()})
 
-    shade = Shade(flute)
+    shade = shade or Shade(flute)
     for side, hand in hands.items():
         names, Q, A, flex = list(poses[side]), {}, {}, {}
         W = F if side == "l" else F[:, [0, 2, 1]]

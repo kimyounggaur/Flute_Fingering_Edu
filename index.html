@@ -254,6 +254,11 @@ footer a{color:inherit}
 .top-actions{display:flex;align-items:center;gap:4px;flex:0 0 auto}
 .top-actions .icon-button{min-width:44px;min-height:44px;gap:5px;font-size:.8rem;font-weight:750}
 .top-actions .icon-button .icon{width:20px;height:20px}
+.instrument-select{min-height:44px;max-width:9.5em;padding:0 4px;border:1px solid var(--line);border-radius:var(--radius);
+  background:var(--surface);color:var(--ink);font-size:1rem;font-weight:750;cursor:pointer}
+.instrument-select:disabled{opacity:.45;cursor:not-allowed}
+.instrument-select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media(max-width:359px){ .badge-3d{display:none} } /* 아주 좁은 화면에서는 악기 선택에 자리를 내준다 */
 .print-menu{position:relative}
 .print-menu>summary{list-style:none;cursor:pointer}
 .print-menu>summary::-webkit-details-marker{display:none}
@@ -320,6 +325,7 @@ body[data-mode="speed"] .note-btn{padding:4px;gap:2px;min-height:48px;align-item
     <h1><span class="app-brand-text">플루트 운지</span><span class="badge-3d">3D</span></h1>
   </div>
   <div class="top-actions">
+    <select id="instrument" class="instrument-select" aria-label="악기 선택" title="악기 선택"></select>
     <button type="button" id="sound-toggle" class="icon-button" aria-pressed="false" aria-label="소리 켜기" title="소리 켜기">
       <svg class="icon" aria-hidden="true"><use href="#icon-volume-x"></use></svg><span class="header-action-text">소리</span>
     </button>
@@ -374,7 +380,7 @@ body[data-mode="speed"] .note-btn{padding:4px;gap:2px;min-height:48px;align-item
       <summary><span>보기 설정</span><svg class="icon icon-sm chev" aria-hidden="true"><use href="#icon-chevron-down"></use></svg></summary>
       <div class="opt-list">
         <button class="opt-row" role="switch" aria-checked="true" data-opt="hands" aria-labelledby="opt-hands-l" aria-describedby="opt-hands-d">
-          <span class="opt-text"><span class="opt-label" id="opt-hands-l">손 보이기</span><span class="opt-desc" id="opt-hands-d">끄면 플루트만 보여요</span></span><span class="opt-switch" aria-hidden="true"></span></button>
+          <span class="opt-text"><span class="opt-label" id="opt-hands-l">손 보이기</span><span class="opt-desc" id="opt-hands-d">끄면 악기만 보여요</span></span><span class="opt-switch" aria-hidden="true"></span></button>
         <button class="opt-row" role="switch" aria-checked="false" data-opt="ghost" aria-labelledby="opt-ghost-l" aria-describedby="opt-ghost-d">
           <span class="opt-text"><span class="opt-label" id="opt-ghost-l">손 반투명</span><span class="opt-desc" id="opt-ghost-d">손 아래의 키가 비쳐 보여요</span></span><span class="opt-switch" aria-hidden="true"></span></button>
         <button class="opt-row" role="switch" aria-checked="false" data-opt="mark" aria-labelledby="opt-mark-l" aria-describedby="opt-mark-d">
@@ -394,7 +400,7 @@ body[data-mode="speed"] .note-btn{padding:4px;gap:2px;min-height:48px;align-item
   </div>
 </main>
 
-<footer>3D 플루트와 손 자세는 학습용 근사 모델이에요 · 손 모양: <a href="https://github.com/facebookresearch/MHR">Meta MHR</a>(<a href="vendor/human-hands-0.1.0/LICENSE-MHR.txt">Apache 2.0</a>) · 운지 데이터 (flutetunes.com · Woodwind Fingering Guide 교차 검증)</footer>
+<footer>3D 악기와 손 자세는 학습용 근사 모델이에요 · 손 모양: <a href="https://github.com/facebookresearch/MHR">Meta MHR</a>(<a href="vendor/human-hands-0.1.0/LICENSE-MHR.txt">Apache 2.0</a>) · 운지 데이터 (flutetunes.com · Woodwind Fingering Guide 교차 검증)</footer>
 </div>
 
 <div id="aria-status" class="sr-only" aria-live="polite"></div>
@@ -431,6 +437,7 @@ setTimeout(function (){
 import {createAudio3d} from "./audio3d.mjs";
 import {createQuiz3d} from "./quiz3d.mjs";
 import {createPrint3d} from "./print3d.mjs";
+import {INSTRUMENTS, SPECS, FINGERS_OF, instrumentNotes, pitchName, buildModel} from "./instruments3d.mjs";
 /* =====================================================================
    1. 운지 데이터 — 단일 원본입니다.
       바꿀 때는 `node qa/check-3d-data.mjs`로 확인하세요.
@@ -503,7 +510,9 @@ const NOTE_SHORTCUTS = Object.freeze({
                       Digit6:"Cs5", Digit7:"Ds5", Digit8:"Fs5", Digit9:"Gs5", Digit0:"As5"})
 });
 const GROUP_HEX = { thumb:0xe74c3c, left:0x3498db, right:0x2ecc71, trill:0xf39c12, pinky:0x9b59b6 };
-const noteById = id => NOTES.find(n => n.id === id);
+/* 지금 고른 악기의 운지표와 키. 처음은 플루트(위의 NOTES · KEY_IDS 그대로) */
+let notes = NOTES, keyIds = KEY_IDS;
+const noteById = id => notes.find(n => n.id === id);
 const activeKeys = (note, altIndex) => (altIndex >= 0 && note.alt[altIndex]) ? note.alt[altIndex].keys : note.keys;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -512,6 +521,7 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
    2. 앱 상태 (음 · 대체 운지 · 보기 영역)
    ===================================================================== */
 const state = {
+  instrument:"flute",     // flute | alto | piccolo | bass
   noteId:null, altIndex:-1, prevKeys:[],
   region:"auto",          // auto | all | left | right | foot | free(사용자가 직접 돌린 상태)
   view:"player",          // player | mirror | top
@@ -541,6 +551,7 @@ function deriveRegion(changed){
    ===================================================================== */
 function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometry }, stageEl){
   const AUD = -1;                 // 관객(거울) 방향 Z 부호
+  const lite = matchMedia("(pointer: coarse)").matches; // 휴대폰·태블릿: 삼각형을 줄인다
   const R = 0.95;                 // 관 반지름
   const X_AXIS = new THREE.Vector3(1,0,0), Y_AXIS = new THREE.Vector3(0,1,0);
   const deg = d => d * Math.PI / 180;
@@ -714,9 +725,73 @@ function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometr
       g.userData.sign = radiusAfter(0.2) < radiusAfter(-0.2) ? 1 : -1;
     }
     flute.add(g);
-    keys[id] = { id, def, group:g, mat, touch, normal, press:0, target:0, color:new THREE.Color(GROUP_HEX[KEY_GROUP[id]]) };
+    keys[id] = { id, def, group:g, mat, touch, normal, press:0, target:0, color:new THREE.Color(GROUP_HEX[KEY_GROUP[id]]),
+      ringRadius:(def.r || 0.8) + 0.42, apply:() => applyKeyVisual(keys[id]) };
   }
   KEY_IDS.forEach(id => buildKey(id, KEY3D[id]));
+
+  /* ----- 알토 · 피콜로 · 베이스: instruments3d.mjs가 만든 모양을 처음 고를 때 올린다.
+           지금 보이는 악기(body)의 키를 누르고 칠한다. 플루트는 위에서 만든 그대로 ----- */
+  const INSTRUMENT_MATERIALS = { // [색, 금속성, 거칠기]
+    gold:[0xdeac62,1,0.20], silver:[0xecedee,1,0.17], steel:[0xcdcfd3,1,0.26], wood:[0x211c1b,0,0.34],
+    ebony:[0x1e1917,0,0.38], pad:[0xe4d0ac,0,0.85], pearl:[0xf7f5f0,0,0.16], dark:[0x090808,0,0.90]
+  };
+  const instrumentMaterials = {};
+  const materialFor = name => {
+    const [color, metalness, roughness] = INSTRUMENT_MATERIALS[name];
+    return instrumentMaterials[name] ||= new THREE.MeshStandardMaterial({ color, metalness, roughness });
+  };
+  function makeBody(id){
+    const spec = SPECS[id], model = buildModel(id, { detail: lite ? 0.6 : 1 });
+    const group = new THREE.Group(); group.name = id; group.visible = false; scene.add(group);
+    const owner = new Map(); // 노드 → 그 노드를 색칠하고 눌리게 하는 키
+    for (const [key, k] of Object.entries(model.keys)) for (const name of k.paint) owner.set(name, key);
+    const nodes = new Map(), tinted = new Map();
+    for (const node of model.nodes){
+      const g = new THREE.Group(); g.name = node.name; g.position.fromArray(node.pivot);
+      const key = owner.get(node.name);
+      if (key) g.userData.keyId = key;
+      for (const part of node.meshes){
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.BufferAttribute(part.position, 3));
+        geometry.setAttribute("normal", new THREE.BufferAttribute(part.normal, 3));
+        geometry.setIndex(new THREE.BufferAttribute(part.index, 1));
+        let material = materialFor(part.material);
+        if (key && (part.material === "silver" || part.material === "pearl")){ // 키마다 따로 칠할 수 있게
+          material = material.clone();
+          if (!tinted.has(key)) tinted.set(key, []);
+          tinted.get(key).push({ material, color:material.color.clone() });
+        }
+        const mesh = new THREE.Mesh(geometry, material); mesh.castShadow = true; mesh.receiveShadow = node.kind === "body";
+        g.add(mesh);
+      }
+      group.add(g); nodes.set(node.name, { group:g, angle:node.angle, movers:node.movers });
+    }
+    const bodyKeys = {};
+    for (const [key, k] of Object.entries(model.keys)){
+      const entry = bodyKeys[key] = { id:key, press:0, target:0, color:new THREE.Color(GROUP_HEX[KEY_GROUP[key]]),
+        touch:new THREE.Vector3().fromArray(k.touch), normal:new THREE.Vector3().fromArray(k.normal), ringRadius:k.ring + 0.4 };
+      entry.apply = () => {
+        for (const name of k.moves){ // 컵 하나를 여러 키가 움직이므로 가장 깊이 눌린 값을 쓴다
+          const node = nodes.get(name);
+          node.group.rotation.x = node.angle * Math.max(...node.movers.map(m => bodyKeys[m]?.press || 0));
+        }
+        const s = entry.press;
+        for (const { material, color } of tinted.get(key) || []){
+          material.emissive.copy(entry.color); material.emissiveIntensity = 0.55 * s;
+          material.color.copy(color).lerp(entry.color, 0.85 * s); material.metalness = 1 - 0.7 * s;
+        }
+      };
+    }
+    /* 카메라가 잡는 범위: 그 악기의 키 위치에서 구한다 */
+    const reach = side => Object.values(FINGERS_OF[side]).flat().filter(key => spec.keys[key]).map(key => spec.keys[key].x);
+    const low = Math.min(...reach("L")), high = Math.max(...reach("L")), start = Math.min(...reach("R")), end = Math.max(...reach("R"));
+    const regions = { all:[spec.x0 - 2.6, spec.x1 + 2], hands:[low - 3.6, end + 2.7], left:[low - 4.1, high + 3.5], right:[start - 1.8, end + 2.2] };
+    regions.foot = spec.footX === null ? regions.right : [end - 10.3, end + 9.7];
+    return { id, group, keys:bodyKeys, regions, light:{ x:(spec.x0 + spec.x1) / 2, half:(spec.x1 - spec.x0) / 2 + 12 } };
+  }
+  const bodies = new Map([["flute", { id:"flute", group:flute, keys, regions:null, light:{ x:38, half:45 } }]]);
+  let body = bodies.get("flute");
 
   /* ----- 단순한 손: 절차적 메시 + 관절 계층 (본 이름은 docs/3d-view.md)
            사람 손을 불러오지 못했거나 「단순한 손」을 켰을 때 쓴다 ----- */
@@ -948,14 +1023,15 @@ function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometr
     k.mat.color.setHex(0xe6eaef).lerp(k.color, 0.85 * s); k.mat.metalness = 1 - 0.7 * s; // 은색 반사를 줄여 색이 또렷하게
   }
   function setKeyPressed(id, pressed){
-    const k = keys[id]; const to = pressed ? 1 : 0; if (k.target === to) return;
+    const k = body.keys[id]; if (!k) return; // 이 악기에 없는 키
+    const to = pressed ? 1 : 0; if (k.target === to) return;
     k.target = to; const from = k.press;
     if (k.tw) k.tw.alive = false;
-    k.tw = tween({ dur: 170 / speed, update: p => { k.press = from + (to - from) * p; applyKeyVisual(k); } });
+    k.tw = tween({ dur: 170 / speed, update: p => { k.press = from + (to - from) * p; k.apply(); } });
   }
   const ringGroup = new THREE.Group(); scene.add(ringGroup);
   function flashRing(k, on){ // 새로 누른 키 = 초록, 뗀 키 = 빨강
-    const geo = new THREE.TorusGeometry((k.def.r || 0.8) + 0.42, 0.07, 8, 48);
+    const geo = new THREE.TorusGeometry(k.ringRadius, 0.07, 8, 48);
     const mat = new THREE.MeshBasicMaterial({ color: on ? 0x18845b : 0xc23b32, transparent:true, opacity:0.95, depthWrite:false });
     const m = new THREE.Mesh(geo, mat);
     m.position.copy(k.touch).addScaledVector(k.normal, 0.25);
@@ -993,6 +1069,7 @@ function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometr
 
   /* ----- 사람 손 (vendor/human-hands-0.1.0) — 키 조합마다 계산해 둔 손 모양을 섞어 움직인다 ----- */
   let human = null, handStyle = "none";   // none(불러오는 중) | human | simple
+  const humans = new Map();               // 악기 → 그 악기를 쥔 사람 손
   let handsOn = true, ghostOn = false, markOn = false;
   const GHOST_OPACITY = 0.42;
   const humanTweens = { L:[], R:[] };
@@ -1011,19 +1088,20 @@ function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometr
   function markFingers(after){
     if (!human) return;
     human.mark(!markOn ? [] : ["L","R"].flatMap(side => FINGER_NAMES.flatMap((fname, i) => {
-      const id = pressesNow(side, fname, after); return id ? [[side, i, keys[id].color]] : [];
+      const id = pressesNow(side, fname, after); return id && body.keys[id] ? [[side, i, body.keys[id].color]] : [];
     })));
   }
   function syncHands(){
     const showHuman = handsOn && handStyle === "human";
     hands.L.group.visible = hands.R.group.visible = handsOn && handStyle === "simple";
-    if (human) human.group.visible = showHuman;
+    humans.forEach(made => { made.group.visible = showHuman && made === human; });
     handLight.intensity = showHuman ? 0.85 : 0;
     floor.visible = !showHuman;            // 팔이 바닥을 뚫고 내려가므로 바닥 그림자를 끈다
     requestRender();
   }
   function setHandStyle(next){
     if (next === handStyle || (next === "human" && !human)) return;
+    if (next === "simple" && body.id !== "flute") return; // 마네킹 손은 플루트에만 있다
     handStyle = next;
     const now = new Set(shownKeys), running = new Set(tweens);
     if (next === "human") moveHumanHands(shownKeys, now, now); else moveSimpleHands(now, now);
@@ -1031,8 +1109,8 @@ function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometr
     syncHands();
   }
   /* 셰이더를 먼저 준비하고, 보이지 않게 한 번 그려 본 뒤에 쓴다(처음 나타날 때 멈추지 않게 + 이 기기에서 그릴 수 있는지 확인) */
-  async function addHumanHands(createHumanHands, data){
-    const made = createHumanHands(THREE, data, { lite: matchMedia("(pointer: coarse)").matches });
+  async function addHumanHands(createHumanHands, data, id = "flute"){
+    const made = createHumanHands(THREE, data, { lite });
     made.group.visible = false; scene.add(made.group);
     made.aim("L", shownKeys); made.aim("R", shownKeys);
     try { await renderer.compileAsync(made.group, camera, scene); } catch (error) { /* 미리 준비하지 못해도 아래에서 만든다 */ }
@@ -1042,9 +1120,10 @@ function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometr
     renderer.render(scene, camera);
     renderer.debug.onShaderError = null; made.group.visible = false;
     if (broken){ scene.remove(made.group); throw new Error("이 기기에서 손 셰이더를 만들지 못함"); }
-    human = made;
+    humans.set(id, made);
+    if (id === body.id) human = made; // 그사이에 악기를 바꿨으면 그 악기를 고를 때 쓴다
     const later = window.requestIdleCallback ? fn => requestIdleCallback(fn, { timeout: 4000 }) : fn => setTimeout(fn, 80);
-    const warm = () => { if (human.warmUp()) later(warm); };
+    const warm = () => { if (made.warmUp()) later(warm); };
     later(warm);
   }
   function fadeInHuman(){ tween({ dur: 260, update: p => human.setOpacity(p * (ghostOn ? GHOST_OPACITY : 1)) }); }
@@ -1054,7 +1133,7 @@ function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometr
   function show(ks, { on = [], off = [], diff = false } = {}){
     const before = new Set(shownKeys), after = new Set(ks);
     KEY_IDS.forEach(id => setKeyPressed(id, after.has(id)));
-    if (diff){ on.forEach(id => flashRing(keys[id], true)); off.forEach(id => flashRing(keys[id], false)); }
+    if (diff){ on.forEach(id => body.keys[id] && flashRing(body.keys[id], true)); off.forEach(id => body.keys[id] && flashRing(body.keys[id], false)); }
     shownKeys = ks.slice();
     if (handStyle === "human") moveHumanHands(ks, after, before);
     else if (handStyle === "simple") moveSimpleHands(after, before);
@@ -1067,10 +1146,13 @@ function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometr
   const REGIONS_HUMAN = { all:[-2,69], hands:[25,58], left:[24.5,42], right:[39.5,57.5], foot:[45,65] };
   const VIEWS = { player:{az:0, el:42, dx:0.06}, mirror:{az:180, el:28, dx:0.06}, top:{az:0, el:80, dx:0} };
   let view = "player", framedRegion = "hands", camTw = null;
+  let captureState = null;   // 인쇄 갈무리 중이면 되돌릴 원래 화면 상태
   function frameFor(region){
-    const close = handStyle !== "simple", [x0, x1] = (close ? REGIONS_HUMAN : REGIONS)[region];
-    const box = close ? new THREE.Box3(new THREE.Vector3(x0, -7.5, -6), new THREE.Vector3(x1, 4.6, 7))
-                      : new THREE.Box3(new THREE.Vector3(x0, -8, -7), new THREE.Vector3(x1, 7, 10)); // 손목까지 포함
+    const close = handStyle !== "simple", [x0, x1] = (body.regions || (close ? REGIONS_HUMAN : REGIONS))[region];
+    const bare = captureState && body.regions; // 다른 악기의 인쇄 그림: 손이 없으니 작은 악기도 키가 보이게 악기만 담는다
+    const box = bare ? new THREE.Box3(new THREE.Vector3(x0, -3, -3), new THREE.Vector3(x1, 3, 3))
+      : close ? new THREE.Box3(new THREE.Vector3(x0, -7.5, -6), new THREE.Vector3(x1, 4.6, 7))
+      : new THREE.Box3(new THREE.Vector3(x0, -8, -7), new THREE.Vector3(x1, 7, 10)); // 손목까지 포함
     const center = box.getCenter(new THREE.Vector3());
     const v = VIEWS[view]; const az = deg(v.az), el = deg(v.el);
     const dir = new THREE.Vector3(v.dx, Math.sin(el), Math.cos(az) * Math.cos(el)).normalize();
@@ -1098,6 +1180,21 @@ function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometr
     camTw = tween({ dur: 520, ease: easeInOut,
       update: p => { camera.position.lerpVectors(p0, f.pos, p); controls.target.lerpVectors(t0, f.target, p); },
       done: () => { controls.enabled = true; } });
+  }
+
+  /* ----- 악기 바꾸기 ----- */
+  function setInstrument(id){
+    if (id === body.id) return;
+    const next = bodies.get(id) || makeBody(id); bodies.set(id, next);
+    finishTweens(); // 움직이던 키 · 손 · 링을 끝낸다
+    body.group.visible = false; body = next; body.group.visible = true;
+    handStyle = "none"; human = humans.get(id) || null;
+    human?.setOpacity(ghostOn ? GHOST_OPACITY : 1);
+    sun.position.x = body.light.x - 8; sun.target.position.x = body.light.x;
+    Object.assign(sun.shadow.camera, { left:-body.light.half, right:body.light.half }); sun.shadow.camera.updateProjectionMatrix();
+    const down = new Set(shownKeys); // 지금 운지를 새 악기에 바로 적용
+    for (const [key, k] of Object.entries(body.keys)){ if (k.tw) k.tw.alive = false; k.target = k.press = down.has(key) ? 1 : 0; k.apply(); }
+    syncHands();
   }
 
   /* ----- 크기 변화 · 컨텍스트 손실 ----- */
@@ -1135,15 +1232,14 @@ function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometr
     pointer.set((event.clientX-rect.left)/rect.width*2-1, -(event.clientY-rect.top)/rect.height*2+1);
     scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
     raycaster.setFromCamera(pointer, camera);
-    const first = raycaster.intersectObject(flute, true)[0];
+    const first = raycaster.intersectObject(body.group, true)[0];
     for (let node=first?.object; node; node=node.parent){
       if (node.userData.keyId){ keyClickHandler(node.userData.keyId); break; }
-      if (node===flute) break;
+      if (node===body.group) break;
     }
   });
 
   // 인쇄 전용 실제 3D 스틸: 화면의 손·시점·선택 운지는 캡처 완료 후 복원한다.
-  let captureState = null;
   function beginPrintCapture(){
     if (captureState) return;
     finishTweens();
@@ -1184,13 +1280,17 @@ function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometr
     get framedRegion(){ return framedRegion; },
     setView(next){ view = next; },
     addHumanHands, setHandStyle, fadeInHuman,
+    setInstrument,
+    hasInstrument(id){ return bodies.has(id); },
+    get instrument(){ return body.id; },
+    hasHandsFor(id){ return humans.has(id); },
     get handStyle(){ return handStyle; },
     get hasHumanHands(){ return !!human; },
     setHandsVisible(on){ handsOn = on; syncHands(); },
     setGhost(on){
       ghostOn = on;
       for (const m of [MAT.skin, MAT.nail]){ m.transparent = on; m.opacity = on ? GHOST_OPACITY : 1; m.depthWrite = !on; m.needsUpdate = true; }
-      human?.setOpacity(on ? GHOST_OPACITY : 1);
+      humans.forEach(made => made.setOpacity(on ? GHOST_OPACITY : 1));
       requestRender();
     },
     setMark(on){ markOn = on; markFingers(new Set(shownKeys)); requestRender(); },
@@ -1198,7 +1298,7 @@ function createViewer(THREE, { OrbitControls, RoomEnvironment, RoundedBoxGeometr
     snap(){ finishTweens(); requestRender(); },
     onUserCamera(handler){ userCameraHandler = handler; },
     keepFramingWhen(fn){ keepFraming = fn; },
-    debug:{ scene, camera, renderer, controls, keys, hands, get human(){ return human; } }
+    debug:{ scene, camera, renderer, controls, keys, hands, get body(){ return body; }, get human(){ return human; } }
   };
 }
 
@@ -1218,12 +1318,14 @@ function syncSoundButton(enabled=audio.enabled){
   b.innerHTML=icon(enabled?"speaker":"volume-x")+'<span class="header-action-text">소리</span>';
 }
 const audio=createAudio3d({onChange:syncSoundButton,onError:showToast});
-function playPitch(noteId,duration=1.2,kind="preview"){ const note=noteById(noteId); return note ? audio.play(note.midi,duration,kind):false; }
+function playPitch(noteId,duration=1.2,kind="preview"){ const note=noteById(noteId); return note ? audio.play(note.midi+INSTRUMENTS[state.instrument].transpose,duration,kind):false; }
 function currentBeatMs(){return 60000/(Number($("autoplay-bpm").value)||100)/speed}
 
 
 function renderNoteInfo(note, altIndex, ks){
-  const index = NOTES.indexOf(note);
+  const index = notes.indexOf(note);
+  const { transpose } = INSTRUMENTS[state.instrument];
+  const sounding = transpose ? pitchName(note.midi + transpose) : null; // 조옮김 악기: 실제로 울리는 음
   const altTabs = note.alt.length ? `
     <div class="alt-tabs" role="group" aria-label="대체 운지 선택">
       <button class="alt-tab" data-alt="-1" aria-pressed="${altIndex < 0}">기본 운지</button>
@@ -1232,30 +1334,30 @@ function renderNoteInfo(note, altIndex, ks){
   $("note-info").innerHTML = `
     <div class="ni-main">
       <div class="ni-title-row"><div class="ni-name">${note.ko}</div><div class="ni-count">${note.name} · ${ks.length}키</div></div>
-      <div class="ni-ko">${note.oct}옥타브 · ${note.id.includes("s") ? "반음" : "온음"}${altIndex >= 0 ? ` · 대체 운지: ${note.alt[altIndex].name}` : ""}</div>
+      <div class="ni-ko">${note.oct}옥타브 · ${note.id.includes("s") ? "반음" : "온음"}${sounding ? ` · <span class="ni-sounding">실제 소리 ${sounding.ko.split("/")[0]}(${sounding.name.split("/")[0]})</span>` : ""}${altIndex >= 0 ? ` · 대체 운지: ${note.alt[altIndex].name}` : ""}</div>
       ${note.tip ? `<details class="tip-disclosure"><summary>${note.tip}</summary><p>${note.tip}</p></details>` : ""}
     </div>
     <div class="summary-actions">
       <button class="icon-button" data-action="previous" ${index === 0 ? "disabled" : ""} aria-label="이전 반음">${icon("chevron-left")}</button>
       <button class="icon-button" data-action="replay" aria-label="현재 음 듣기" title="현재 음 듣기">${icon("speaker")}</button>
       <button class="icon-button" id="autoplay-btn" data-action="autoplay" aria-pressed="${autoplay.playing}" aria-label="${autoplay.playing ? "자동 재생 일시정지" : "도레미 자동 재생"}">${icon(autoplay.playing ? "pause" : "play")}</button>
-      <button class="icon-button" data-action="next" ${index === NOTES.length - 1 ? "disabled" : ""} aria-label="다음 반음">${icon("chevron-right")}</button>
+      <button class="icon-button" data-action="next" ${index === notes.length - 1 ? "disabled" : ""} aria-label="다음 반음">${icon("chevron-right")}</button>
     </div>
     ${altTabs}`;
 }
 
-function renderFingerSummary(ks, on, off, first){
+function renderFingerSummary(ks, on, off, first, firstText = "첫 음을 선택했어요"){
   const chips = ks.length
     ? ks.map(k => `<li data-group="${KEY_GROUP[k]}"${on.includes(k) ? ' class="is-new"' : ""}>${ARIA_FINGER[k]}</li>`).join("")
     : '<li class="empty">없음 — 모든 키를 열어요</li>';
   const onText = on.map(k => ARIA_FINGER[k]).join(", ");
   const offText = off.map(k => ARIA_FINGER[k]).join(", ");
-  const change = first ? "첫 음을 선택했어요"
+  const change = first ? firstText
     : (onText || offText)
       ? `${onText ? `<span class="change-on">＋ ${onText}</span>` : ""}${onText && offText ? "<br>" : ""}${offText ? `<span class="change-off">− ${offText}</span>` : ""}`
       : "이전 음과 비교할 변화가 없어요";
   $("finger-summary").innerHTML = `
-    <div class="fs-head"><strong>누르는 손가락</strong><span>15키 중 ${ks.length}개 누름</span></div>
+    <div class="fs-head"><strong>누르는 손가락</strong><span>${keyIds.length}키 중 ${ks.length}개 누름</span></div>
     <ul class="finger-chips">${chips}</ul>
     <div class="change-summary">${change}</div>
     <div class="legend" aria-hidden="true">
@@ -1271,7 +1373,7 @@ function buildSelector(){
   const octaveSwitch = `<div class="octave-switch" role="group" aria-label="옥타브">${[1, 2, 3].map(oct =>
     `<button class="octave-btn" data-octave="${oct}" aria-pressed="false"><b>${oct}옥타브</b><span>${OCT_LABELS[oct]}</span></button>`).join("")}</div>`;
   const pianos = [1, 2, 3].map(oct => {
-    const keys = NOTES.filter(n => n.oct === oct).map(n => {
+    const keys = notes.filter(n => n.oct === oct).map(n => {
       const black = n.id.includes("s");
       return `<button class="note-btn ${black ? "black" : "white"}" data-note="${n.id}" aria-pressed="false" aria-label="${n.oct}옥타브 ${n.ko} ${n.name}">
         <span class="nb-ko">${n.ko.split("/")[0]}</span><span class="nb-en">${n.name.split("/")[0]}</span></button>`;
@@ -1289,7 +1391,8 @@ function showOctave(oct){
 }
 
 function stateQuery(){
-  const params = new URLSearchParams({ note: state.noteId || "C4" });
+  const params = new URLSearchParams(state.instrument === "flute" ? {} : { inst: state.instrument });
+  params.set("note", state.noteId || "C4");
   if (state.altIndex >= 0) params.set("alt", String(state.altIndex));
   return params.toString();
 }
@@ -1313,12 +1416,12 @@ function selectNote(noteId, opts = {}){
     viewer.show(ks, { on, off, diff: state.opts.diff && !first });
     const changed = [...on, ...off];
     if (!first && opts.animateCam !== false && state.region === "auto" && changed.length) viewer.frame(deriveRegion(changed));
-    viewer.setLabel(`3D 플루트: ${note.ko} ${note.name}${altIndex >= 0 ? ` (${note.alt[altIndex].name})` : ""}, 15키 중 ${ks.length}개 누름`);
+    viewer.setLabel(`3D ${INSTRUMENTS[state.instrument].label}: ${note.ko} ${note.name}${altIndex >= 0 ? ` (${note.alt[altIndex].name})` : ""}, ${keyIds.length}키 중 ${ks.length}개 누름`);
   }
   state.noteId = noteId; state.altIndex = altIndex; state.prevKeys = ks;
 
   renderNoteInfo(note, altIndex, ks);
-  renderFingerSummary(ks, on, off, first);
+  renderFingerSummary(ks, on, off, first, source === "instrument" ? `${INSTRUMENTS[state.instrument].label}로 바꿨어요` : undefined);
   document.querySelectorAll(".note-btn").forEach(button => {
     const active = button.dataset.note === noteId;
     button.classList.toggle("active", active);
@@ -1342,15 +1445,15 @@ function selectNote(noteId, opts = {}){
 
 function stepNote(delta){
   const cur = noteById(state.noteId);
-  const target = cur && NOTES.find(n => n.midi === cur.midi + delta);
+  const target = cur && notes.find(n => n.midi === cur.midi + delta);
   if (target) selectNote(target.id, { source:"arrow" });
 }
 
 /* 기존 도레미 기본 연습 — 현재 옥타브 온음과 위 도, 소리·3D 모션 동기화 */
 function buildScaleQueue(){
-  const cur = noteById(state.noteId) || NOTES[0];
-  const whites = NOTES.filter(n => n.oct === cur.oct && !n.id.includes("s")).map(n => n.id);
-  const octaveUpC = NOTES.find(n => n.midi === noteById(whites[0]).midi + 12);
+  const cur = noteById(state.noteId) || notes[0];
+  const whites = notes.filter(n => n.oct === cur.oct && !n.id.includes("s")).map(n => n.id);
+  const octaveUpC = notes.find(n => n.midi === 60 + 12 * cur.oct); // 위 도(피콜로 1옥타브는 레부터라 midi로 찾는다)
   if (octaveUpC) whites.push(octaveUpC.id);
   return whites;
 }
@@ -1401,62 +1504,73 @@ function setRegion(region){
 const HAND_STORE = "fluteEdu.3dHand", HAND_WAIT_MS = 6000;
 const HAND_DIR = "./vendor/human-hands-0.1.0";
 const STAGE_HINT = $("stage-hint").textContent;
-let humanLoading = null, handAttempts = 0;
+const humanLoading = new Map();   // 악기 → 불러오는 약속
+let handFailures = 0, simpleNote = $("opt-simple-d").textContent;
 function savedSimpleHand(){ try { return localStorage.getItem(HAND_STORE) === "simple"; } catch (error) { return false; } }
 function rememberHandStyle(simple){ try { simple ? localStorage.setItem(HAND_STORE, "simple") : localStorage.removeItem(HAND_STORE); } catch (error) { /* 저장이 막힌 브라우저 */ } }
 function syncHandOptions(){
   const simple = document.querySelector('[data-opt="simple"]'), mark = document.querySelector('[data-opt="mark"]');
-  simple.setAttribute("aria-checked", String(state.opts.simple));
+  const flute = state.instrument === "flute"; // 마네킹 손은 플루트에만 있다
+  simple.setAttribute("aria-checked", String(flute && state.opts.simple));
+  simple.disabled = !flute;
+  $("opt-simple-d").textContent = flute ? simpleNote : "플루트에서만 쓸 수 있어요";
   mark.disabled = viewer?.handStyle === "simple"; // 단순한 손에는 손톱 색이 없다
 }
-async function fetchHumanHands(){
-  const retry = handAttempts++ ? `?retry=${handAttempts}` : ""; // 한 번 실패한 모듈 주소는 브라우저가 다시 받지 않을 수 있다
-  const [module, response] = await Promise.all([import(`${HAND_DIR}/human-hands.js${retry}`), fetch(`${HAND_DIR}/flute-hands.json${retry}`)]);
+async function fetchHumanHands(id){
+  const retry = handFailures ? `?retry=${handFailures}` : ""; // 한 번 실패한 모듈 주소는 브라우저가 다시 받지 않을 수 있다
+  const [module, response] = await Promise.all([import(`${HAND_DIR}/human-hands.js${retry}`), fetch(`${HAND_DIR}/${id}-hands.json${retry}`)]);
   if (!response.ok) throw new Error(`손 데이터를 받지 못함 (${response.status})`);
   return { createHumanHands: module.createHumanHands, data: await response.json() };
 }
-function prepareHumanHands(){
-  if (!humanLoading){
-    humanLoading = fetchHumanHands();
-    humanLoading.catch(() => {}); // 실패는 applyHandStyle에서 다룬다
+function prepareHumanHands(id = state.instrument){
+  if (!humanLoading.has(id)){
+    const loading = fetchHumanHands(id);
+    loading.catch(() => {}); // 실패는 applyHandStyle에서 다룬다
+    humanLoading.set(id, loading);
   }
-  return humanLoading;
+  return humanLoading.get(id);
 }
 async function applyHandStyle(){
   if (!viewer) return;
-  if (state.opts.simple){ viewer.setHandStyle("simple"); syncHandOptions(); return; }
-  if (!viewer.hasHumanHands){
+  const id = state.instrument, flute = id === "flute", wantsSimple = () => flute && state.opts.simple;
+  if (wantsSimple()){ viewer.setHandStyle("simple"); syncHandOptions(); return; }
+  if (!viewer.hasHandsFor(id)){
     $("stage-hint").textContent = "손을 불러오는 중이에요…";
-    const patience = setTimeout(() => { if (viewer.handStyle === "none") viewer.setHandStyle("simple"); syncHandOptions(); }, HAND_WAIT_MS); // 오래 걸리면 우선 단순한 손
+    const patience = flute && setTimeout(() => { if (viewer.instrument === id && viewer.handStyle === "none") viewer.setHandStyle("simple"); syncHandOptions(); }, HAND_WAIT_MS); // 오래 걸리면 우선 단순한 손
     try {
-      const { createHumanHands, data } = await prepareHumanHands();
-      if (!viewer.hasHumanHands) await viewer.addHumanHands(createHumanHands, data);
+      const { createHumanHands, data } = await prepareHumanHands(id);
+      if (!viewer.hasHandsFor(id)) await viewer.addHumanHands(createHumanHands, data, id);
     } catch (error) {
       console.error("사람 손을 불러오지 못함:", error);
-      humanLoading = null; // 스위치를 다시 끄면 새로 받는다
-      state.opts.simple = true;
-      $("opt-simple-d").textContent = "사람 손을 불러오지 못해 마네킹 손으로 보여요. 끄면 다시 불러와요";
+      humanLoading.delete(id); handFailures++; // 다음에 새로 받는다
+      if (flute){ state.opts.simple = true; simpleNote = "사람 손을 불러오지 못해 마네킹 손으로 보여요. 끄면 다시 불러와요"; }
+      else if (state.instrument === id) showToast("손 모양을 불러오지 못해 악기만 보여요. 네트워크를 확인해 주세요.");
     } finally {
       clearTimeout(patience);
       $("stage-hint").textContent = STAGE_HINT;
     }
   }
-  viewer.setHandStyle(state.opts.simple ? "simple" : "human");
+  if (state.instrument !== id) return; // 그사이에 악기를 바꿨다
+  viewer.setHandStyle(wantsSimple() ? "simple" : "human");
   if (viewer.handStyle === "human") viewer.fadeInHuman();
   syncHandOptions();
 }
 
 const SELECTION_STORE = "fluteEdu.3dSelection";
 function rememberSelection(){
-  try { localStorage.setItem(SELECTION_STORE, JSON.stringify({ id:state.noteId, alt:state.altIndex })); } catch (error) {}
+  try { localStorage.setItem(SELECTION_STORE, JSON.stringify({ id:state.noteId, alt:state.altIndex, inst:state.instrument })); } catch (error) {}
 }
 function initialSelection(){
   const params = new URLSearchParams(location.search);
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(SELECTION_STORE) || "null"); } catch (error) {}
+  /* 악기: 주소의 inst. 주소에 음만 있으면 플루트 링크다. 둘 다 없으면 마지막에 고른 악기 */
+  const wanted = params.get("inst") ?? (params.has("note") ? "flute" : saved?.inst);
+  useInstrument(Object.hasOwn(INSTRUMENTS, wanted ?? "") ? wanted : "flute");
   let id = params.get("note");
   let alt = Number.parseInt(params.get("alt") ?? "", 10);
   if (!noteById(id)){
     try {
-      const saved = JSON.parse(localStorage.getItem(SELECTION_STORE) || "null");
       if (saved && noteById(saved.id)){ id = saved.id; alt = saved.alt; }
       else {
         // 기존 앱의 마지막 음을 최초 실행 시 이어받는다.
@@ -1465,7 +1579,7 @@ function initialSelection(){
       }
     } catch (error) {}
   }
-  if (!noteById(id)){ id = "C4"; alt = -1; }
+  if (!noteById(id)){ id = noteById("C4") ? "C4" : notes[0].id; alt = -1; }
   return { id, alt: Number.isInteger(alt) && noteById(id).alt[alt] ? alt : -1 };
 }
 
@@ -1481,6 +1595,7 @@ function syncModeButtons(){
   $("note-info").hidden=!isLearn; $("finger-summary").hidden=!isLearn;
   $("quiz-panel").hidden=isLearn; $("side-panel").hidden=!isLearn&&learningMode!=="speed";
   $("options3d").hidden=!isLearn;
+  $("instrument").disabled=!isLearn||printBusy;
   $("print-btn").disabled=$("print-current-btn").disabled=!isLearn||printBusy;
 }
 function stopLearning(mode){
@@ -1543,12 +1658,71 @@ async function runPrint(current){
   try { await (current?printer3d.printCurrent():printer3d.printAll()); }
   finally { printBusy=false; syncModeButtons(); }
 }
+/* ----- 악기 바꾸기: 운지표 · 키 · 3D 모델 · 손 · 퀴즈 · 인쇄가 같이 바뀐다 ----- */
+function useInstrument(id){
+  state.instrument = id;
+  notes = instrumentNotes(id, NOTES);
+  keyIds = id === "flute" ? KEY_IDS : KEY_IDS.filter(key => key in SPECS[id].keys);
+}
+const quizData = () => ({ notes, keyIds, storageKey: state.instrument === "flute" ? undefined : `fluteEdu.3dQuiz.${state.instrument}` });
+const printData = () => ({ notes, keyIds, instrument: state.instrument === "flute" ? null
+  : { name:INSTRUMENTS[state.instrument].label, about:INSTRUMENTS[state.instrument].about } });
+function syncInstrumentUi(){
+  $("instrument").value = state.instrument;
+  $("viewer").setAttribute("aria-label", `3D ${INSTRUMENTS[state.instrument].label}`);
+  $("print-btn").textContent = `전체 ${notes.length}음 인쇄`;
+  const noFoot = state.instrument !== "flute" && SPECS[state.instrument].footX === null; // 피콜로는 풋관이 없다
+  document.querySelector('[data-region="foot"]').hidden = noFoot;
+  if (noFoot && state.region === "foot") setRegion("auto");
+}
+let instrumentToken = 0;
+const nextPaint = () => new Promise(done => requestAnimationFrame(() => setTimeout(done)));
+/* 3D 모델을 바꾼다. 처음 고른 악기는 만드는 동안 안내를 띄운다. 그사이에 또 바꿨으면 false */
+async function showInstrument(token){
+  if (!viewer) return true;
+  const id = state.instrument;
+  if (!viewer.hasInstrument(id)){
+    $("stage-status-text").textContent = `${INSTRUMENTS[id].label}를 준비하고 있어요…`;
+    $("stage-status").hidden = false;
+    await nextPaint();
+    if (token !== instrumentToken) return false;
+  }
+  try { viewer.setInstrument(id); }
+  catch (error) {
+    console.error("악기 모델을 만들지 못함:", error);
+    window.flute3dFail("이 악기의 3D 모델을 준비하지 못했어요. 다시 시도해 주세요.");
+    return false;
+  }
+  $("stage-status").hidden = true;
+  return true;
+}
+async function changeInstrument(id){
+  if (!Object.hasOwn(INSTRUMENTS, id) || id === state.instrument || learningMode !== "learn" || printBusy){
+    $("instrument").value = state.instrument; return;
+  }
+  const token = ++instrumentToken, previous = state.noteId;
+  stopAutoplay(); audio.stopAll();
+  useInstrument(id);
+  const next = noteById(previous) || notes[0]; // 같은 음이 없으면 가장 낮은 음
+  buildSelector(); showOctave(next.oct);
+  state.noteId = null; state.altIndex = -1; state.prevKeys = []; // 다른 악기의 운지와는 비교하지 않는다
+  quiz3d?.setData?.(quizData()); printer3d?.setData?.(printData());
+  syncInstrumentUi(); syncHandOptions();
+  const shown = await showInstrument(token);
+  if (token !== instrumentToken) return;   // 그사이에 또 바꿨다
+  if (state.region === "free") setRegion("auto");
+  selectNote(state.noteId || next.id, { source:"instrument" });
+  if (!viewer || !shown) return;
+  viewer.frame(state.region === "auto" ? "hands" : state.region, true);
+  applyHandStyle();
+}
+
 function initFeatures(){
   syncSoundButton();
-  quiz3d=createQuiz3d({notes:NOTES,keyIds:KEY_IDS,ariaFinger:ARIA_FINGER,keyGroup:KEY_GROUP,
+  quiz3d=createQuiz3d({...quizData(),ariaFinger:ARIA_FINGER,keyGroup:KEY_GROUP,
     showKeys:showQuizKeys,restoreLearn,stopLearning,
     playNote:(id,duration)=>playPitch(id,duration,"quiz"),stopSound:()=>audio.stopAll()});
-  printer3d=createPrint3d({notes:NOTES,keyIds:KEY_IDS,ariaFinger:ARIA_FINGER,keyGroup:KEY_GROUP,
+  printer3d=createPrint3d({...printData(),ariaFinger:ARIA_FINGER,keyGroup:KEY_GROUP,
     getSelection:()=>({noteId:state.noteId,altIndex:state.altIndex}),onStatus:showToast,
     beforePrepare:()=>{
       stopAutoplay(); audio.stopAll();
@@ -1569,6 +1743,8 @@ function initFeatures(){
 }
 
 function bindUi(){
+  $("instrument").innerHTML = Object.entries(INSTRUMENTS).map(([id, instrument]) => `<option value="${id}">${instrument.short}</option>`).join("");
+  $("instrument").addEventListener("change", event => changeInstrument(event.target.value));
   $("selector3d").addEventListener("click", event => {
     const key = event.target.closest("[data-note]");
     if (key){ if(!quiz3d?.handleNote(key.dataset.note))selectNote(key.dataset.note,{source:"tap"});return; }
@@ -1578,7 +1754,8 @@ function bindUi(){
     if(learningMode!=="learn")return;
     // 옥타브를 바꾸면 지금 음을 그 옥타브의 같은 계이름으로 옮긴다 (↑/↓ 키와 같은 동작) — 건반에는 늘 고른 음이 보인다
     const cur = noteById(state.noteId), target = Number(octave.dataset.octave);
-    const same = cur && cur.oct !== target && NOTES.find(n => n.oct === target && n.midi % 12 === cur.midi % 12);
+    const gap = n => Math.abs(n.midi % 12 - cur.midi % 12); // 같은 계이름이 없으면(피콜로의 낮은 도) 가장 가까운 음
+    const same = cur && cur.oct !== target && notes.filter(n => n.oct === target).sort((a, b) => gap(a) - gap(b))[0];
     if (same) selectNote(same.id, { source:"tap" });
   });
   $("note-info").addEventListener("click", event => {
@@ -1623,14 +1800,15 @@ function bindUi(){
     const shortcutNote = mod && NOTE_SHORTCUTS[mod][event.code];
     if (shortcutNote){
       event.preventDefault();
-      if (!event.repeat && !quiz3d?.handleNote(shortcutNote)) selectNote(shortcutNote, { source:"shortcut" });
+      if (!event.repeat && !quiz3d?.handleNote(shortcutNote) && !selectNote(shortcutNote, { source:"shortcut" }) && !noteById(shortcutNote))
+        showToast(`${INSTRUMENTS[state.instrument].label}에는 없는 음이에요`);
       return;
     }
     if (learningMode==="speed" || event.shiftKey || event.altKey) return;
     const delta = { ArrowRight:1, ArrowLeft:-1, ArrowUp:12, ArrowDown:-12 }[event.key];
     if (!delta) return;
     const cur = noteById(state.noteId);
-    if (cur && NOTES.some(n => n.midi === cur.midi + delta)){ event.preventDefault(); stepNote(delta); }
+    if (cur && notes.some(n => n.midi === cur.midi + delta)){ event.preventDefault(); stepNote(delta); }
   });
   document.addEventListener("visibilitychange", () => {
     if(document.hidden){stopAutoplay();audio.stopAll();quiz3d?.pause();}
@@ -1648,9 +1826,10 @@ function webgl2Available(){
   catch (error) { return false; }
 }
 
+const start = initialSelection();   // 악기를 먼저 정해야 계이름 버튼을 만들 수 있다
 buildSelector();
 bindUi();
-const start = initialSelection();
+syncInstrumentUi();
 showOctave(noteById(start.id).oct);   // 3D를 불러오는 동안에도 처음부터 맞는 옥타브 계이름 버튼이 보이게
 
 state.opts.simple = savedSimpleHand();
@@ -1660,7 +1839,7 @@ if (!webgl2Available()){
   window.__flute3d.failed = true;
   window.flute3dFail("이 기기·브라우저는 3D 그래픽(WebGL 2)을 지원하지 않아요. WebGL 2를 지원하는 최신 브라우저에서 열어 주세요. 아래 계이름과 누르는 손가락 정보는 계속 확인할 수 있어요.");
 } else {
-  if (!state.opts.simple) prepareHumanHands(); // 3D 엔진과 나란히 받는다
+  if (!state.opts.simple || state.instrument !== "flute") prepareHumanHands(); // 3D 엔진과 나란히 받는다
   try {
     const [THREE, orbit, room, rounded] = await Promise.all([
       import("./vendor/three-0.170.0/three.module.min.js"),
@@ -1681,6 +1860,10 @@ if (!webgl2Available()){
   }
 }
 
+if (viewer && state.instrument !== "flute"){
+  try { viewer.setInstrument(state.instrument); }
+  catch (error) { console.error("악기 모델을 만들지 못함:", error); window.__flute3d.failed = true; window.flute3dFail("이 악기의 3D 모델을 준비하지 못했어요. 다시 시도해 주세요."); viewer = null; }
+}
 selectNote(start.id, { source:"deep-link", altIndex:start.alt, announce:false });
 if (viewer){
   viewer.frame("hands", true);
